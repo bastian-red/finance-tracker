@@ -2,6 +2,7 @@
 
 import { commitResultSchema, detectedFormatSchema, importPreviewSchema } from '@fin/shared';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import {
   describeFailure,
   failed,
@@ -179,10 +180,25 @@ export async function commitImportAction(
   }
 }
 
-/** Throw the upload away, file and all. Nothing was written to the ledger yet. */
+/**
+ * Throw the upload away, file and all. Nothing was written to the ledger yet.
+ *
+ * **Success redirects from here, not from the client.** A server action that
+ * revalidates answers with a fresh render of the page it was called from, and
+ * that page is `/import?id=<the import just deleted>`: its render asks the API
+ * for the preview, gets a 404, and the error page reached the browser before the
+ * client's own `router.push('/import')` did. `redirect()` makes Next render
+ * `/import` in the action's response instead. It sits outside `runAction`,
+ * whose `catch` would swallow the `NEXT_REDIRECT` it throws.
+ */
 export async function discardImportAction(importId: string): Promise<ActionResult> {
-  return runAction('Upload discarded. Nothing was added to the ledger.', async () => {
-    await authedRequest(endpoints.importById(importId), null, { method: 'DELETE' });
-    revalidatePath('/import');
-  });
+  const outcome = await runAction(
+    'Upload discarded. Nothing was added to the ledger.',
+    async () => {
+      await authedRequest(endpoints.importById(importId), null, { method: 'DELETE' });
+      revalidatePath('/import');
+    },
+  );
+  if (outcome.ok) redirect('/import');
+  return outcome;
 }

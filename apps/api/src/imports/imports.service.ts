@@ -327,6 +327,20 @@ export class ImportsService {
    * as well as their contents (a corrected header depth moves the first data
    * line), so there is no stable key to upsert on. 20,000 rows is one statement
    * and two statements.
+   *
+   * **The import row is locked first.** A preview is rebuilt on every read, and
+   * the web app reads the same import twice at once more often than not: a server
+   * action that revalidates `/import` re-renders the page in its own response
+   * while the client's `router.refresh()` asks for it again. Two unlocked rebuilds
+   * interleave their delete and insert and the second insert hits the
+   * `(import_id, line_number)` unique index, which the reader sees as a 409 on a
+   * page that only *looked* at an import. `FOR UPDATE` makes the second rebuild
+   * wait, and under READ COMMITTED its `deleteMany` then sees the first one's rows.
+   *
+   * **A committed import is never written again.** The status is re-read under
+   * the lock, because the commit may have landed while this rebuild was parsing.
+   * Writing `ready` over `committed` would reopen an import whose rows are already
+   * in the ledger and let it be committed a second time.
    */
   private async persist(
     importId: string,
@@ -336,35 +350,47 @@ export class ImportsService {
   ): Promise<void> {
     const raw = this.rawFor(bytes, format);
 
-    await this.prisma.$transaction([
-      this.prisma.importRow.deleteMany({ where: { importId } }),
-      this.prisma.importRow.createMany({
-        data: preview.rows.map((row) => ({
-          importId,
-          lineNumber: row.lineNumber,
-          status: row.status,
-          message: row.message,
-          bookedOn: row.bookedOn === null ? null : toUtcDate(day(row.bookedOn)),
-          amountMinor: row.amountMinor,
-          description: row.description,
-          raw: raw.get(row.lineNumber) ?? '',
-          suggestedCategoryId: row.suggestedCategoryId,
-          suggestedBy: row.suggestedBy,
-          duplicateOfId: row.duplicateOfId,
-        })),
-      }),
-      this.prisma.import.update({
-        where: { id: importId },
-        data: {
-          status: 'ready',
-          totalRows: preview.counts.total,
-          newRows: preview.counts.new,
-          duplicateRows: preview.counts.duplicate,
-          errorRows: preview.counts.error,
-          error: null,
-        },
-      }),
-    ]);
+    await this.prisma.$transaction(
+      async (tx) => {
+        const locked = await tx.$queryRaw<{ status: string }[]>`
+          SELECT status::text AS status FROM imports WHERE id = ${importId} FOR UPDATE
+        `;
+        const status = locked[0]?.status;
+        if (status === undefined || status === 'committed') return;
+
+        await tx.importRow.deleteMany({ where: { importId } });
+        await tx.importRow.createMany({
+          data: preview.rows.map((row) => ({
+            importId,
+            lineNumber: row.lineNumber,
+            status: row.status,
+            message: row.message,
+            bookedOn: row.bookedOn === null ? null : toUtcDate(day(row.bookedOn)),
+            amountMinor: row.amountMinor,
+            description: row.description,
+            raw: raw.get(row.lineNumber) ?? '',
+            suggestedCategoryId: row.suggestedCategoryId,
+            suggestedBy: row.suggestedBy,
+            duplicateOfId: row.duplicateOfId,
+          })),
+        });
+        await tx.import.update({
+          where: { id: importId },
+          data: {
+            status: 'ready',
+            totalRows: preview.counts.total,
+            newRows: preview.counts.new,
+            duplicateRows: preview.counts.duplicate,
+            errorRows: preview.counts.error,
+            error: null,
+          },
+        });
+      },
+      // Prisma's interactive default is 5 s, sized for a handful of statements.
+      // A 20,000-row statement is one large insert, and a rebuild queued behind
+      // the lock spends that wait inside this timeout, so it covers two rebuilds.
+      { maxWait: 10_000, timeout: 30_000 },
+    );
   }
 
   /** The verbatim text of every record, keyed by the line the record starts on. */

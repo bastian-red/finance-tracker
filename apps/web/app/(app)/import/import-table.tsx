@@ -91,12 +91,9 @@ export function ImportTable({
   function onDiscard(): void {
     setResult(null);
     startTransition(async () => {
-      const outcome = await discardImportAction(importId);
-      if (outcome.ok) {
-        router.push('/import');
-        return;
-      }
-      setResult(outcome);
+      // On success the action redirects to `/import` itself (see its comment), so
+      // it only ever returns here with a failure to show.
+      setResult(await discardImportAction(importId));
     });
   }
 
