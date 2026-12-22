@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, notice, test } from '../fixtures/app';
 import { referenceMonth } from '../fixtures/seed-facts';
 
@@ -15,6 +16,11 @@ import { referenceMonth } from '../fixtures/seed-facts';
  * reader the same transactions twice, or never, the moment a statement lands
  * while they are reading. The cursor is opaque and threaded through untouched.
  */
+/** The polite status beside a category select: empty until the save answered. */
+function savedNote(select: Locator): Locator {
+  return select.locator('xpath=..').getByRole('status');
+}
+
 test.describe('the ledger', () => {
   test('renders seeded rows with amounts formatted from the stored locale', async ({
     signedIn: page,
@@ -75,7 +81,14 @@ test.describe('the ledger', () => {
     await select.selectOption(target);
     // Written through a server action, so the value survives a reload rather
     // than living in component state.
+    //
+    // The select's own value is no evidence of that: `recategorise.tsx` sets it
+    // optimistically before the action runs. Reloading on it raced the save, and
+    // Firefox aborted the reload (`NS_BINDING_ABORTED`) under the action's
+    // in-flight refresh. "Saved." is only written after the action answered.
     await expect(select).toHaveValue(target);
+    await expect(savedNote(select)).toHaveText('Saved.');
+    await expect(select).toBeEnabled();
 
     await page.reload();
     await expect(page.getByLabel(/^Category for /).first()).toHaveValue(target);
@@ -84,6 +97,7 @@ test.describe('the ledger', () => {
     const restore = page.getByLabel(/^Category for /).first();
     await restore.selectOption(before);
     await expect(restore).toHaveValue(before);
+    await expect(savedNote(restore)).toHaveText('Saved.');
   });
 
   test('the next page is a cursor, never an offset', async ({ signedIn: page }) => {
