@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import {
   currentMonth,
   exponentOf,
@@ -28,12 +29,12 @@ export const metadata: Metadata = { title: 'Budgets' };
 export default async function BudgetsPage({
   searchParams,
 }: {
-  searchParams: Record<string, string | string[] | undefined>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<JSX.Element> {
   const user = await requireUser();
   const format = { currency: user.currency, locale: user.locale };
 
-  const requested = searchParams.month;
+  const requested = (await searchParams).month;
   const month =
     typeof requested === 'string' && /^\d{4}-\d{2}$/.test(requested)
       ? requested

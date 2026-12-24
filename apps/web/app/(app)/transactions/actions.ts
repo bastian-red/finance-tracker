@@ -70,7 +70,7 @@ function readCreateForm(form: FormData, currency: string): Record<string, unknow
   };
 }
 
-function firstIssue(error: { issues: { path: (string | number)[]; message: string }[] }): string {
+function firstIssue(error: { issues: { path: PropertyKey[]; message: string }[] }): string {
   const issue = error.issues[0];
   return issue ? `${String(issue.path[0] ?? 'That')}: ${issue.message}` : 'Check the form.';
 }

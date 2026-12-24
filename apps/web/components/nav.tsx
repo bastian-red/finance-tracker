@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useTransition, type FormEvent } from 'react';
+import { useTransition, type FormEvent, type JSX } from 'react';
 import { signOutAction } from '../app/(app)/actions';
 
 /**

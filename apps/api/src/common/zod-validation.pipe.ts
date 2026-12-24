@@ -58,7 +58,7 @@ export function bodyFor(error: ZodError): ValidationErrorBody {
   const errors: ValidationIssue[] = [];
 
   for (const message of flat.formErrors) errors.push({ path: '', message });
-  for (const [path, messages] of Object.entries(flat.fieldErrors)) {
+  for (const [path, messages] of Object.entries<string[] | undefined>(flat.fieldErrors)) {
     for (const message of messages ?? []) errors.push({ path, message });
   }
 

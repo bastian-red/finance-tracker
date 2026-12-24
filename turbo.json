@@ -98,7 +98,7 @@
     },
 
     // Same reasoning for the migration: `prisma migrate deploy` reads
-    // DIRECT_DATABASE_URL out of schema.prisma, and turbo is what carries it
+    // DIRECT_DATABASE_URL in prisma.config.ts, and turbo is what carries it
     // through strict env mode.
     "migrate:deploy": {
       "cache": false

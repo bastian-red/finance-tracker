@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import type { Account, Category } from '@fin/shared';
 import type { TransactionFilters } from '../../../lib/query';
 

@@ -1,5 +1,5 @@
 import type { BudgetStatus } from '@fin/shared';
-import type { CSSProperties } from 'react';
+import type { JSX, CSSProperties } from 'react';
 import {
   budgetStateLabel,
   meterPercent,

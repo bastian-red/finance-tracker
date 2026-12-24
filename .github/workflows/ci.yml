@@ -28,7 +28,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Generates packages/db/generated/client. typecheck depends on ^build
+      # Generates packages/db/src/generated. typecheck depends on ^build
       # (turbo.json), which would generate it anyway, but doing it first
       # means a schema problem reports as "prisma generate failed" and not
       # as a wall of downstream type errors in every package that imports
@@ -110,10 +110,9 @@ jobs:
     env:
       TZ: Pacific/Kiritimati
       # The two explicit steps below run OUTSIDE scripts/integration.sh, so they
-      # do not get its defaults. `prisma migrate deploy` reads both names out of
-      # schema.prisma and fails validation (P1012) without them, which reads as
-      # "Environment variable not found" rather than as "this job forgot to set
-      # it". The values are .env.example's, matching the service containers.
+      # do not get its defaults. `prisma migrate deploy` reads
+      # DIRECT_DATABASE_URL (prisma.config.ts) and the seed reads DATABASE_URL.
+      # The values are .env.example's, matching the service containers.
       #
       # This is not the pattern dev-smoke forbids: that job exists to prove the
       # app configures itself from the repo, and supplying anything there would

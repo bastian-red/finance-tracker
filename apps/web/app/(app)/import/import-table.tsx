@@ -2,7 +2,7 @@
 
 import { formatDay, day as parseDay, type Category, type ImportPreviewRow } from '@fin/shared';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, useTransition, type FormEvent } from 'react';
+import { useMemo, useState, useTransition, type FormEvent, type JSX } from 'react';
 import { CategoryChip } from '../../../components/category-chip';
 import { Notice } from '../../../components/notice';
 import type { ActionResult } from '../../../lib/action-result';

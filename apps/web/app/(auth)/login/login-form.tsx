@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition, type FormEvent } from 'react';
+import { useState, useTransition, type FormEvent, type JSX } from 'react';
 import { Notice } from '../../../components/notice';
 import type { ActionResult } from '../../../lib/action-result';
 import { signInAction } from '../actions';
@@ -10,11 +10,9 @@ import { signInAction } from '../actions';
  * The sign-in form.
  *
  * Submitted through `onSubmit` rather than through React's form-action prop.
- * That is a typing decision with a real consequence: `@types/react` 18.3 types
- * `<form action>` as a string and leaves the function overload behind a
- * `DO_NOT_USE_OR_YOU_WILL_BE_FIRED_EXPERIMENTAL_FORM_ACTIONS` marker that Next
- * 14.2 does not augment, so passing a server action there is a type error that
- * can only be silenced with a cast. This shape needs no cast, and the element is
+ * React 19 clears a form's fields once its `action` finishes, even when the action
+ * came back with an error, so a mistyped password would cost the reader their email
+ * too. Every form in this app submits this way for that reason. The element is
  * still a real `<form>` with a real submit button, so Enter-to-submit, the
  * browser's own required-field messages and password managers all behave.
  *

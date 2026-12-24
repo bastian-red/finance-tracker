@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { formatDay, day as parseDay, today } from '@fin/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -16,10 +17,9 @@ export const metadata: Metadata = { title: 'Transactions' };
 /**
  * The ledger.
  *
- * `searchParams` is a plain object here, **not** a promise. That changed in Next
- * 15; this app is on 14.2, and awaiting it would give a Promise object whose
- * properties are all undefined, which reads as "no filters applied" and silently
- * shows the unfiltered list.
+ * `searchParams` is a promise. Read without awaiting it, every property is
+ * undefined, which reads as "no filters applied" and silently shows the unfiltered
+ * list.
  *
  * Pagination is keyset, not offset. `nextCursor` comes back opaque from the API
  * and is threaded into the next link untouched. The reason it is not
@@ -31,11 +31,11 @@ export const metadata: Metadata = { title: 'Transactions' };
 export default async function TransactionsPage({
   searchParams,
 }: {
-  searchParams: Record<string, string | string[] | undefined>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<JSX.Element> {
   const user = await requireUser();
   const format = { currency: user.currency, locale: user.locale };
-  const filters = readTransactionFilters(searchParams);
+  const filters = readTransactionFilters(await searchParams);
 
   const [page, categories, accounts] = await Promise.all([
     fetchTransactions(filters),

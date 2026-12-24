@@ -97,13 +97,13 @@ const toNumber = (value: unknown): unknown =>
  */
 const numberIn = (min: number, max: number): z.ZodNumber =>
   z
-    .number({ invalid_type_error: 'must be a number' })
+    .number({ error: 'must be a number' })
     .int('must be a whole number')
     .min(min, `must be at least ${min}`)
     .max(max, `must be at most ${max}`);
 
 const stringIn = (min: number, max: number): z.ZodString =>
-  z.string().min(min, `must be at least ${min} characters`).max(max);
+  z.string({ error: 'Required' }).min(min, `must be at least ${min} characters`).max(max);
 
 const integer = (min: number, max: number, fallback: number): z.ZodType<number> =>
   z.preprocess(toNumber, numberIn(min, max).default(fallback)) as z.ZodType<number>;
@@ -138,7 +138,7 @@ const flag = (fallback: boolean): z.ZodType<boolean> =>
       if (normalised === 'false' || normalised === '0') return false;
       return normalised;
     },
-    z.boolean({ invalid_type_error: 'must be true or false' }),
+    z.boolean({ error: 'must be true or false' }),
   ) as z.ZodType<boolean>;
 
 const schema = z.object({

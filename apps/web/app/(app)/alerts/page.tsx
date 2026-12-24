@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { formatMonth, month as parseMonth, type Alert } from '@fin/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';

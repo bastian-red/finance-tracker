@@ -68,8 +68,8 @@ export function transactionQueryString(filters: TransactionFilters): string {
 /**
  * Read the filters back out of a Next `searchParams` object.
  *
- * In Next 14 `searchParams` is a plain object, not a promise, so this is
- * synchronous. A repeated parameter arrives as an array; the first value wins,
+ * Next passes `searchParams` as a promise; the page awaits it and hands the plain
+ * object here. A repeated parameter arrives as an array; the first value wins,
  * because a hand-edited URL with `?categoryId=a&categoryId=b` has no meaningful
  * second answer and silently dropping the filter would be worse than picking one.
  *

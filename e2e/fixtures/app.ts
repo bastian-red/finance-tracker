@@ -11,16 +11,40 @@ import { demoEmail, demoPassword } from './seed-facts';
  * instead of producing a wall of "element not found" on pages that quietly
  * redirected to `/login`.
  *
- * `signedIn` is the only shared setup. Everything else each spec does for
+ * `signedIn` is the only shared state. Everything else each spec does for
  * itself, because a spec that depends on state another spec left behind fails
  * in whatever order Playwright happens to pick.
  */
 export const test = base.extend<{ signedIn: Page }>({
+  page: async ({ page }, use) => {
+    repeatAbortedLoads(page);
+    await use(page);
+  },
   signedIn: async ({ page }, use) => {
     await signIn(page);
     await use(page);
   },
 });
+
+/**
+ * Load again when the page being left cancelled the load.
+ *
+ * Next's router writes to `history` a second time after a server action, once its
+ * follow-up fetch lands, and Firefox drops a document load that started in between
+ * (`NS_BINDING_ABORTED`). Only a script moves that fast. Any other failure is thrown.
+ */
+function repeatAbortedLoads(page: Page): void {
+  const goto = page.goto.bind(page);
+  page.goto = async (...args) => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await goto(...args);
+      } catch (error) {
+        if (attempt === 3 || !String(error).includes('NS_BINDING_ABORTED')) throw error;
+      }
+    }
+  };
+}
 
 /**
  * The app's own `<Notice>`, and nothing else.

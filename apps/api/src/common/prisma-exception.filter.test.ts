@@ -8,76 +8,97 @@ import {
   PG_CHECK_VIOLATION,
   PG_EXCLUSION_VIOLATION,
   PG_FOREIGN_KEY_VIOLATION,
+  PG_UNIQUE_VIOLATION,
   PRISMA_NOT_FOUND,
-  PRISMA_UNIQUE_VIOLATION,
-  TRANSACTION_CURRENCY_MATCHES_ACCOUNT,
 } from '@fin/db';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { translate } from './prisma-exception.filter';
 
-/** How Prisma reports a violation raised by the typed client. */
-const typedError = (code: string, target: string[]): unknown => ({ code, meta: { target } });
-
-/** How the same violation arrives through $executeRaw: SQLSTATE plus a constraint. */
-const rawError = (code: string, constraint: string): unknown => ({
+/** How Prisma reports a violated constraint: the driver's error sits under `meta`. */
+const violation = (code: string, originalCode: string, originalMessage: string): unknown => ({
   code,
-  meta: { constraint },
-  message: `violates constraint "${constraint}"`,
+  message: 'Invalid `prisma.budget.create()` invocation',
+  meta: { driverAdapterError: { cause: { originalCode, originalMessage } } },
 });
+
+const duplicate = (constraint: string): unknown =>
+  violation(
+    'P2002',
+    PG_UNIQUE_VIOLATION,
+    `duplicate key value violates unique constraint "${constraint}"`,
+  );
 
 describe('translate', () => {
   it('maps the budget exclusion constraint to 409 and names the overlap', () => {
-    const body = translate(rawError(PG_EXCLUSION_VIOLATION, BUDGET_NO_OVERLAP));
+    const body = translate(
+      violation(
+        'P2039',
+        PG_EXCLUSION_VIOLATION,
+        `conflicting key value violates exclusion constraint "${BUDGET_NO_OVERLAP}"`,
+      ),
+    );
     expect(body.statusCode).toBe(409);
     expect(body.constraint).toBe(BUDGET_NO_OVERLAP);
     expect(body.message).toMatch(/already covers part of that period/);
   });
 
-  it('maps a duplicate category name to 409', () => {
-    const body = translate(typedError(PRISMA_UNIQUE_VIOLATION, ['user_id', 'name']));
-    // The typed client reports the columns, not the constraint name, so the
-    // generic conflict branch is the one that fires here.
+  it('maps a duplicate with no rule of its own to a generic 409', () => {
+    const body = translate(duplicate('some_other_key'));
     expect(body.statusCode).toBe(409);
+    expect(body.message).toMatch(/conflicts with something already stored/);
   });
 
   it('maps the named category constraint to its own message', () => {
-    const body = translate(rawError(PRISMA_UNIQUE_VIOLATION, CATEGORY_NAME_UNIQUE));
+    const body = translate(duplicate(CATEGORY_NAME_UNIQUE));
     expect(body.statusCode).toBe(409);
     expect(body.message).toMatch(/category with that name/);
   });
 
   it('maps a duplicate account name to 409', () => {
-    const body = translate(rawError(PRISMA_UNIQUE_VIOLATION, ACCOUNT_NAME_UNIQUE));
+    const body = translate(duplicate(ACCOUNT_NAME_UNIQUE));
     expect(body.statusCode).toBe(409);
     expect(body.message).toMatch(/account with that name/);
   });
 
   it('maps a re-uploaded statement to 409 pointing at the existing import', () => {
-    const body = translate(rawError(PRISMA_UNIQUE_VIOLATION, IMPORT_SHA_UNIQUE));
+    const body = translate(duplicate(IMPORT_SHA_UNIQUE));
     expect(body.statusCode).toBe(409);
     expect(body.message).toMatch(/already been uploaded/);
   });
 
   it('maps a repeated alert to 409', () => {
-    const body = translate(rawError(PRISMA_UNIQUE_VIOLATION, ALERT_ONCE_PER_MONTH));
+    const body = translate(duplicate(ALERT_ONCE_PER_MONTH));
     expect(body.statusCode).toBe(409);
     expect(body.constraint).toBe(ALERT_ONCE_PER_MONTH);
   });
 
   it('maps the currency trigger to 400, because it is a writer bug worth seeing', () => {
-    const body = translate(rawError(PG_CHECK_VIOLATION, TRANSACTION_CURRENCY_MATCHES_ACCOUNT));
+    const body = translate(
+      violation(
+        'P2039',
+        PG_CHECK_VIOLATION,
+        'transaction currency USD does not match account currency EUR',
+      ),
+    );
     expect(body.statusCode).toBe(400);
-    expect(body.message).toMatch(/must match the account/);
+    expect(body.message).toMatch(/breaks a rule of the ledger/);
   });
 
   it('maps a non-positive budget limit to 400', () => {
-    const body = translate(rawError(PG_CHECK_VIOLATION, BUDGET_LIMIT_POSITIVE));
+    const body = translate(
+      violation(
+        'P2039',
+        PG_CHECK_VIOLATION,
+        `new row for relation "budgets" violates check constraint "${BUDGET_LIMIT_POSITIVE}"`,
+      ),
+    );
     expect(body.statusCode).toBe(400);
+    expect(body.constraint).toBe(BUDGET_LIMIT_POSITIVE);
   });
 
   it('maps a foreign key violation to 400', () => {
-    const body = translate({ code: PG_FOREIGN_KEY_VIOLATION });
+    const body = translate(violation('P2003', PG_FOREIGN_KEY_VIOLATION, 'violates foreign key'));
     expect(body.statusCode).toBe(400);
   });
 

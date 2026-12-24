@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { currentMonth, formatMonth, month as parseMonth } from '@fin/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -32,10 +33,9 @@ export const metadata: Metadata = { title: 'Reports' };
  * month's fill while showing the new month's number.
  *
  * The month and the window both live in the URL, so this view is shareable and
- * the back button walks it. `searchParams` is a plain object in Next 14, not a
- * promise; awaiting it yields an object whose every property is undefined, which
- * reads here as "current month, twelve back" and silently ignores what was asked
- * for.
+ * the back button walks it. `searchParams` is a promise; read without awaiting it,
+ * every property is undefined, which reads here as "current month, twelve back"
+ * and silently ignores what was asked for.
  */
 
 /** The windows the picker offers. Every one is inside the contract's 1..36 cap. */
@@ -46,12 +46,13 @@ const DEFAULT_WINDOW = 12;
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Record<string, string | string[] | undefined>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<JSX.Element> {
   const user = await requireUser();
   const format = { currency: user.currency, locale: user.locale };
 
-  const requestedMonth = searchParams.month;
+  const query = await searchParams;
+  const requestedMonth = query.month;
   // Resolved against the *reader's* zone, not the server's. On the first of the
   // month a server in UTC and a reader in Madrid disagree for an hour about which
   // month it is, and the whole page would be about the wrong one.
@@ -60,7 +61,7 @@ export default async function ReportsPage({
       ? requestedMonth
       : currentMonth(new Date(), user.timeZone);
 
-  const requestedWindow = Number(searchParams.trailing);
+  const requestedWindow = Number(query.trailing);
   const trailing = WINDOWS.find((candidate) => candidate === requestedWindow) ?? DEFAULT_WINDOW;
 
   // The month is sent explicitly rather than left to the API's own default, so

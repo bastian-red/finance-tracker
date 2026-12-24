@@ -3,7 +3,7 @@
 [![CI](https://github.com/bastian-red/finance-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/bastian-red/finance-tracker/actions/workflows/ci.yml)
 
 Income and expenses, categorised by rules you write, budgeted per category per month, charted over
-time, and imported from whatever CSV your bank exports. Next.js 14 and NestJS 10 over PostgreSQL 16
+time, and imported from whatever CSV your bank exports. Next.js 16 and NestJS 11 over PostgreSQL 16
 and Redis 7, in a pnpm/Turborepo monorepo.
 
 The interesting part is not the CRUD. It is that **every way this app could quietly be wrong about
@@ -170,6 +170,7 @@ serialisation and nothing about money.
 git clone https://github.com/bastian-red/finance-tracker.git
 cd finance-tracker
 pnpm install
+pnpm db:generate                                   # Prisma client
 
 cp .env.example .env
 # AUTH_SECRET is the only value you must fill in:
@@ -227,12 +228,12 @@ worth having.
 Five lanes, three of them free.
 
 ```bash
-pnpm test                    # gate: 913 unit tests in 55 files, no network, no DB
+pnpm test                    # gate: 911 unit tests in 55 files, no network, no DB
 pnpm env:contract            # the four-way env agreement, instant
 pnpm scan:invisible          # no character in source that a reviewer cannot see
 ./scripts/dev-smoke.sh       # boots the documented `pnpm dev` and asserts real content
 ./scripts/integration.sh     # real Postgres + real Redis
-./scripts/e2e.sh             # 136 Playwright tests, including axe over every route
+./scripts/e2e.sh             # 140 Playwright tests, including axe over every route
 ```
 
 There are no LLM evals here: this project has no AI feature to measure.
@@ -327,11 +328,11 @@ Every number below was produced by running the check named beside it, not by est
 | `var(--x)` references resolving to nothing     | **0**                                  | `apps/web/lib/tokens.test.ts`            |
 | Classes a component uses with no CSS rule      | **0**                                  | `apps/web/lib/classnames.test.ts`        |
 | Table rows repainting under status ink         | **0**                                  | `apps/web/lib/contrast.test.ts`          |
-| Invisible characters in source                 | **0** across 284 files                 | `scripts/invisible-chars.mjs`            |
+| Invisible characters in source                 | **0** across 283 files                 | `scripts/invisible-chars.mjs`            |
 | Env names read but never declared to turbo     | **0** of 29 read                       | `scripts/env-contract.mjs`               |
 | Signed-in routes that render from the database | **8** of 8                             | `scripts/dev-smoke.sh`                   |
-| Unit tests                                     | **913** in 55 files, under 3s          | `pnpm test`, on every commit             |
-| E2E tests                                      | **136**, Chromium and Firefox, 0 flaky | `./scripts/e2e.sh`                       |
+| Unit tests                                     | **911** in 55 files, under 3s          | `pnpm test`, on every commit             |
+| E2E tests                                      | **140**, Chromium and Firefox, 0 flaky | `./scripts/e2e.sh`                       |
 | Identity drift across the portfolio            | no shared canvas, accent or typeface   | `identity-distinct.mjs` (local, 4 repos) |
 
 ## Architecture
@@ -342,11 +343,11 @@ One request, from a keystroke to a row:
 browser
    │  session cookie (Auth.js, JWT strategy — no session table)
    ▼
-apps/web            Next.js 14, App Router. Owns the browser session.
+apps/web            Next.js 16, App Router. Owns the browser session.
    │  server component calls lib/session.authedRequest()
    │  mintServiceToken(): HS256, 5 minutes, signed with AUTH_SECRET
    ▼  Authorization: Bearer …
-apps/api            NestJS 10. Holds no session state at all.
+apps/api            NestJS 11. Holds no session state at all.
    │  ServiceTokenGuard verifies with algorithms: ['HS256'] named explicitly
    │  ZodValidationPipe parses against packages/shared/src/contracts
    ▼
@@ -367,12 +368,12 @@ tier has no database connection, and the API has no idea a browser exists.
 ```
 finance-tracker/
 ├── apps/
-│   ├── api/                 NestJS 10. Holds no session; verifies a service token per request.
+│   ├── api/                 NestJS 11. Holds no session; verifies a service token per request.
 │   │   ├── src/imports/     upload → preview → correct format → commit
 │   │   ├── src/budgets/     the EXCLUDE constraint and its error message
 │   │   ├── src/reports/     rollups + the Redis version-counter cache
 │   │   └── src/alerts/      budget threshold evaluation and delivery
-│   └── web/                 Next.js 14 App Router. Owns the browser session (Auth.js).
+│   └── web/                 Next.js 16 App Router. Owns the browser session (Auth.js).
 ├── services/
 │   ├── import/              pure CSV/statement parser. No I/O of any kind.
 │   ├── categorize/          rule compilation + matching, with a ReDoS probe ladder

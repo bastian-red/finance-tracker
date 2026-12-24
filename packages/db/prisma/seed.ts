@@ -34,6 +34,7 @@
  *
  * Usage: pnpm db:seed
  */
+import './load-env';
 import {
   addMonths,
   CATEGORY_SEEDS,
@@ -51,9 +52,9 @@ import {
 } from '@fin/shared';
 import { categorize, compileRules, type CategorizeRule } from '@fin/categorize';
 import { fingerprintOf, hashPassword } from '@fin/shared/server';
-import { PrismaClient, type CategorySource, type MatcherType } from '../generated/client';
+import { PrismaClient, prismaOptions, type CategorySource, type MatcherType } from '../src';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient(prismaOptions());
 
 /**
  * The reference month. Everything is generated backwards from here.

@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { signIn } from '../fixtures/app';
+import { expect, signIn, test } from '../fixtures/app';
 import { demoEmail, demoPassword } from '../fixtures/seed-facts';
 
 test.describe('signing in', () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import type { JSX, CSSProperties } from 'react';
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { axisMaximum, type CategoryBar } from '../../lib/chart';
 import { money, percentFromBasisPoints, type MoneyFormat } from '../../lib/format';

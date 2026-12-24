@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { fetchAccounts, fetchCategories, fetchImportPreview } from '../../../lib/queries';
@@ -24,20 +25,19 @@ export const metadata: Metadata = { title: 'Import' };
  * having: getting the decimal separator wrong is a hundred amounts off by a factor
  * of a hundred, and it is recoverable here and expensive afterwards.
  *
- * `searchParams` is a plain object, not a promise. That changed in Next 15; this
- * app is on 14.2, and awaiting it yields an object whose properties are all
+ * `searchParams` is a promise. Read without awaiting it, every property is
  * undefined, which would read as "no import selected" and quietly show the upload
  * form over an upload in progress.
  */
 export default async function ImportPage({
   searchParams,
 }: {
-  searchParams: Record<string, string | string[] | undefined>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<JSX.Element> {
   const user = await requireUser();
   const format = { currency: user.currency, locale: user.locale };
 
-  const raw = searchParams.id;
+  const raw = (await searchParams).id;
   const importId = typeof raw === 'string' && raw !== '' ? raw : null;
 
   const [accounts, categories] = await Promise.all([fetchAccounts(), fetchCategories()]);

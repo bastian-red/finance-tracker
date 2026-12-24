@@ -2,7 +2,7 @@
 
 import type { Category, Matcher, Rule } from '@fin/shared';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, useTransition, type FormEvent } from 'react';
+import { useMemo, useState, useTransition, type FormEvent, type JSX } from 'react';
 import { Notice } from '../../../components/notice';
 import type { ActionResult } from '../../../lib/action-result';
 import { money } from '../../../lib/format';

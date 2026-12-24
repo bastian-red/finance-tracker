@@ -2,7 +2,7 @@
 
 import type { Category } from '@fin/shared';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition, type ChangeEvent } from 'react';
+import { useState, useTransition, type ChangeEvent, type JSX } from 'react';
 import { recategoriseAction } from './actions';
 
 /**

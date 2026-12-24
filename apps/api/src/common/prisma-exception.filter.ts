@@ -20,7 +20,6 @@ import {
   isForeignKeyViolation,
   isNotFound,
   isUniqueViolation,
-  TRANSACTION_CURRENCY_MATCHES_ACCOUNT,
   TRANSACTION_EXTERNAL_ID_UNIQUE,
 } from '@fin/db';
 import type { Response } from 'express';
@@ -91,16 +90,6 @@ const RULES: readonly {
     message: 'That transaction is already in the ledger.',
   },
   {
-    // A currency mismatch is a bug in the writer, not a choice the caller made:
-    // the API takes the currency from the account row, so this can only fire if
-    // some path stopped doing that. 400 rather than 500 so it is visible in the
-    // response instead of only in the log.
-    matches: (error) => isCheckViolation(error, TRANSACTION_CURRENCY_MATCHES_ACCOUNT),
-    status: HttpStatus.BAD_REQUEST,
-    constraint: TRANSACTION_CURRENCY_MATCHES_ACCOUNT,
-    message: "A transaction's currency must match the account it belongs to.",
-  },
-  {
     matches: (error) => isCheckViolation(error, BUDGET_LIMIT_POSITIVE),
     status: HttpStatus.BAD_REQUEST,
     constraint: BUDGET_LIMIT_POSITIVE,
@@ -132,6 +121,8 @@ function fallbackFor(error: unknown): { status: HttpStatus; message: string } | 
     };
   }
   if (isCheckViolation(error)) {
+    // Includes the ledger's triggers. They raise a sentence, not a constraint name,
+    // so there is nothing to match a rule on.
     return { status: HttpStatus.BAD_REQUEST, message: 'That change breaks a rule of the ledger.' };
   }
   if (isForeignKeyViolation(error)) {

@@ -88,7 +88,7 @@ export function readStatement(
       // The BOM is already gone: `decodeStatement` strips it, and for UTF-16 it
       // has to, since csv-parse is looking at a string by this point.
       bom: false,
-    }) as RawRecord[];
+    }) as unknown as RawRecord[];
   } catch (error) {
     throw new ImportError(
       'unreadable',

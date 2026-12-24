@@ -2,7 +2,7 @@
 
 import type { DetectedFormat } from '@fin/shared';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition, type FormEvent } from 'react';
+import { useState, useTransition, type FormEvent, type JSX } from 'react';
 import { Notice } from '../../../components/notice';
 import type { ActionResult } from '../../../lib/action-result';
 import {

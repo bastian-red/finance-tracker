@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { Nav } from '../../components/nav';
 import { requireUser } from '../../lib/session';
 

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { JSX, CSSProperties } from 'react';
 import { categorySwatchVar } from '../lib/format';
 
 /**

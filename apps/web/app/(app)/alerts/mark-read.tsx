@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type JSX } from 'react';
 import { markAlertReadAction } from './actions';
 
 /**

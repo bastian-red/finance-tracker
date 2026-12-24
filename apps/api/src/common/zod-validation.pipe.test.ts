@@ -75,7 +75,9 @@ describe('ZodValidationPipe', () => {
       expect.unreachable('a string is not a transaction');
     } catch (error) {
       const body = bodyOf(error);
-      expect(body.errors).toEqual([{ path: '', message: 'Expected object, received string' }]);
+      expect(body.errors).toEqual([
+        { path: '', message: 'Invalid input: expected object, received string' },
+      ]);
     }
   });
 });
