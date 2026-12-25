@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { currentMonth, formatMonth, isRealMonth, month as parseMonth } from '@fin/shared';
+import { currentMonth, formatMonth, month as parseMonth, monthInputSchema } from '@fin/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BudgetMeter } from '../../../components/budget-meter';
@@ -57,7 +57,7 @@ export default async function ReportsPage({
   // month a server in UTC and a reader in Madrid disagree for an hour about which
   // month it is, and the whole page would be about the wrong one.
   const month =
-    typeof requestedMonth === 'string' && isRealMonth(requestedMonth)
+    typeof requestedMonth === 'string' && monthInputSchema.safeParse(requestedMonth).success
       ? requestedMonth
       : currentMonth(new Date(), user.timeZone);
 

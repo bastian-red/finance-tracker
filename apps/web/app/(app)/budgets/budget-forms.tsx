@@ -147,7 +147,7 @@ export function EditBudgetForm({
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    run(() => updateBudgetAction(budget.id, currency, form));
+    run(() => updateBudgetAction(budget, currency, form));
   }
 
   function onDelete(): void {

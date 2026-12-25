@@ -69,6 +69,12 @@ describe('parseStatementDay', () => {
     expect(() => parseStatementDay('not-a-date', template)).toThrow(DateParseError);
   });
 
+  it('raises DateParseError on a year before 1900, and still reads a two-digit one', () => {
+    const template = parseDateTemplate('DD/MM/YYYY')!;
+    expect(() => parseStatementDay('01/02/1026', template)).toThrow(/before the year 1900/);
+    expect(parseStatementDay('01/02/26', template)).toBe('2026-02-01');
+  });
+
   it('raises DateParseError on an empty cell', () => {
     const template = parseDateTemplate('DD/MM/YYYY')!;
     expect(() => parseStatementDay('', template)).toThrow(DateParseError);

@@ -3,9 +3,9 @@ import {
   currentMonth,
   exponentOf,
   formatMonth,
-  isRealMonth,
   minor,
   month as parseMonth,
+  monthInputSchema,
   toDecimalString,
 } from '@fin/shared';
 import type { Metadata } from 'next';
@@ -37,7 +37,7 @@ export default async function BudgetsPage({
 
   const requested = (await searchParams).month;
   const month =
-    typeof requested === 'string' && isRealMonth(requested)
+    typeof requested === 'string' && monthInputSchema.safeParse(requested).success
       ? requested
       : currentMonth(new Date(), user.timeZone);
 

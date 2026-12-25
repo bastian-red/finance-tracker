@@ -23,7 +23,7 @@
  * it is written into `format.dateFormat` rather than assumed silently is that the
  * user is the only one who can actually confirm it.
  */
-import { makeDay, TimeError, type CalendarDay } from '@fin/shared';
+import { FIRST_YEAR, makeDay, TimeError, type CalendarDay } from '@fin/shared';
 
 /** `YYYY-MM-DD` and friends: a four-digit year leads and cannot be confused. */
 const YEAR_FIRST = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/;
@@ -153,6 +153,10 @@ export function parseStatementDay(raw: string, template: DateTemplate): Calendar
     else if (component === 'month') month = value;
     else dayNumber = value;
   });
+
+  if (year < FIRST_YEAR) {
+    throw new DateParseError(`"${raw}" is before the year ${FIRST_YEAR}.`);
+  }
 
   // `makeDay` is what rejects 31 February rather than rolling it into March, and
   // it is the same validator the rest of the app uses, so an imported day and a

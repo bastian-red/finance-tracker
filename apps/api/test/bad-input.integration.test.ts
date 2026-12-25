@@ -56,24 +56,27 @@ describe('a date that does not exist', () => {
     expect([listed.status, fieldsOf(listed.body)]).toEqual([400, ['from', 'to']]);
   });
 
-  it.each(['2027-13', '0000-05'])('month %s answers 400 and names the field', async (value) => {
-    const budget = {
-      categoryId: user.categories.get('Groceries'),
-      limitMinor: 100,
-      effectiveFrom: value,
-      effectiveTo: value,
-    };
-    const created = await send('post', '/budgets', budget);
-    expect([created.status, fieldsOf(created.body)]).toEqual([
-      400,
-      ['effectiveFrom', 'effectiveTo'],
-    ]);
+  it.each(['2027-13', '0000-05', '0026-05'])(
+    'month %s answers 400 and names the field',
+    async (value) => {
+      const budget = {
+        categoryId: user.categories.get('Groceries'),
+        limitMinor: 100,
+        effectiveFrom: value,
+        effectiveTo: value,
+      };
+      const created = await send('post', '/budgets', budget);
+      expect([created.status, fieldsOf(created.body)]).toEqual([
+        400,
+        ['effectiveFrom', 'effectiveTo'],
+      ]);
 
-    for (const path of ['/budgets/status', '/reports/monthly']) {
-      const read = await send('get', `${path}?month=${value}`);
-      expect([path, read.status, fieldsOf(read.body)]).toEqual([path, 400, ['month']]);
-    }
-  });
+      for (const path of ['/budgets/status', '/reports/monthly']) {
+        const read = await send('get', `${path}?month=${value}`);
+        expect([path, read.status, fieldsOf(read.body)]).toEqual([path, 400, ['month']]);
+      }
+    },
+  );
 
   it('is one bad row in a statement, not a failed upload', async () => {
     const { body } = await upload(
@@ -84,7 +87,7 @@ describe('a date that does not exist', () => {
 });
 
 describe('the edges of the calendar', () => {
-  it('reads the first and the last month there are', async () => {
+  it('reads the first month it takes and the last there is', async () => {
     const groceries = user.categories.get('Groceries');
     await send('post', '/budgets', {
       categoryId: groceries,
@@ -94,10 +97,9 @@ describe('the edges of the calendar', () => {
     }).expect(201);
     await send('get', '/reports/monthly?month=9999-12').expect(200);
     await send('get', '/budgets/status?month=9999-12').expect(200);
-    await send('get', '/budgets/status?month=0001-01').expect(200);
-    await send('get', '/reports/monthly?month=0001-12').expect(200);
-    await send('get', '/reports/monthly?month=0001-11').expect(400);
-    await send('get', '/transactions?from=0001-01-01&to=9999-12-31').expect(200);
+    await send('get', '/budgets/status?month=1900-01').expect(200);
+    await send('get', '/reports/monthly?month=1900-01&trailing=36').expect(200);
+    await send('get', '/transactions?from=1900-01-01&to=9999-12-31').expect(200);
   });
 
   it('imports a statement dated on the last day there is', async () => {

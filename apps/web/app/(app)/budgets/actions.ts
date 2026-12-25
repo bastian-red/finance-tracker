@@ -1,6 +1,6 @@
 'use server';
 
-import { createBudgetSchema, exponentOf } from '@fin/shared';
+import { createBudgetSchema, exponentOf, type Budget } from '@fin/shared';
 import { revalidatePath } from 'next/cache';
 import { failed, runAction, type ActionResult } from '../../../lib/action-result';
 import { endpoints } from '../../../lib/endpoints';
@@ -24,6 +24,11 @@ import { authedRequest } from '../../../lib/session';
  * verbatim — which is the whole reason `lib/api.ts` keeps the response body.
  */
 
+function firstIssue(error: { issues: { path: PropertyKey[]; message: string }[] }): string {
+  const issue = error.issues[0];
+  return issue ? `${String(issue.path[0] ?? 'That')}: ${issue.message}` : 'Check the form.';
+}
+
 /** Cents, or whatever this currency's minor unit is. */
 function limitMinorFrom(form: FormData, currency: string): number | null {
   return amountMinorFromMajor(text(form, 'limit'), exponentOf(currency));
@@ -40,17 +45,11 @@ export async function createBudgetAction(currency: string, form: FormData): Prom
     limitMinor,
     effectiveFrom: text(form, 'effectiveFrom'),
     // An empty "until" means the budget is still in force, which the contract
-    // spells `null`. Sending `undefined` would mean "unset" on a PATCH and is
-    // simply absent on a POST, so it is written out explicitly.
+    // spells `null`.
     effectiveTo: optionalText(form, 'effectiveTo') ?? null,
   });
 
-  if (!parsed.success) {
-    const first = parsed.error.issues[0];
-    return failed(
-      first ? `${String(first.path[0] ?? 'That')}: ${first.message}` : 'Check the form.',
-    );
-  }
+  if (!parsed.success) return failed(firstIssue(parsed.error));
 
   return runAction('Budget created.', async () => {
     await authedRequest(endpoints.budgets, null, { method: 'POST', json: parsed.data });
@@ -59,8 +58,12 @@ export async function createBudgetAction(currency: string, form: FormData): Prom
   });
 }
 
+/**
+ * The API replaces a budget as a whole, so the two fields this form does not show,
+ * the category and the start month, go back as they were.
+ */
 export async function updateBudgetAction(
-  budgetId: string,
+  budget: Budget,
   currency: string,
   form: FormData,
 ): Promise<ActionResult> {
@@ -72,14 +75,16 @@ export async function updateBudgetAction(
     return failed('A budget limit has to be positive. To stop a budget, set an end month.');
   }
 
+  const parsed = createBudgetSchema.safeParse({
+    categoryId: budget.categoryId,
+    limitMinor,
+    effectiveFrom: budget.effectiveFrom,
+    effectiveTo: optionalText(form, 'effectiveTo') ?? null,
+  });
+  if (!parsed.success) return failed(firstIssue(parsed.error));
+
   return runAction('Budget updated.', async () => {
-    await authedRequest(endpoints.budget(budgetId), null, {
-      method: 'PATCH',
-      json: {
-        limitMinor,
-        effectiveTo: optionalText(form, 'effectiveTo') ?? null,
-      },
-    });
+    await authedRequest(endpoints.budget(budget.id), null, { method: 'PUT', json: parsed.data });
     revalidatePath('/budgets');
     revalidatePath('/');
   });

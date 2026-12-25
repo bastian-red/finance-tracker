@@ -18,7 +18,7 @@
  *   in Santiago gives 28 February. See `time/day.ts`.
  */
 import { z } from 'zod';
-import { isRealDay, isRealMonth, month, monthNumberOf, yearOf } from '../time/day';
+import { FIRST_YEAR, isRealDay, isRealMonth } from '../time/day';
 import './messages';
 
 /** `YYYY-MM-DD`, and a day that exists: 31 February is refused here, not rolled over. */
@@ -37,6 +37,16 @@ export const calendarMonthSchema = z
     abort: true,
   })
   .refine(isRealMonth, { error: 'That month does not exist in the calendar', abort: true });
+
+/**
+ * A day or month somebody sends. A year such as 0026 is a slip of the keyboard, and
+ * JavaScript would read it as 1926. Responses keep the wider schema above, so a row
+ * stored before this rule still loads.
+ */
+const isRecent = (value: string): boolean => Number(value.slice(0, 4)) >= FIRST_YEAR;
+const TOO_OLD = `Must be in the year ${FIRST_YEAR} or later`;
+export const dayInputSchema = calendarDaySchema.refine(isRecent, TOO_OLD);
+export const monthInputSchema = calendarMonthSchema.refine(isRecent, TOO_OLD);
 
 /**
  * An amount in minor units.
@@ -181,7 +191,7 @@ export const transactionSchema = z.object({
 
 export const createTransactionSchema = z.object({
   accountId: idSchema,
-  bookedOn: calendarDaySchema,
+  bookedOn: dayInputSchema,
   amountMinor: amountMinorSchema,
   description: z.string().min(1).max(300),
   categoryId: idSchema.nullable().optional(),
@@ -191,8 +201,8 @@ export const createTransactionSchema = z.object({
 export const updateTransactionSchema = createTransactionSchema.partial().omit({ accountId: true });
 
 export const transactionQuerySchema = z.object({
-  from: calendarDaySchema.optional(),
-  to: calendarDaySchema.optional(),
+  from: dayInputSchema.optional(),
+  to: dayInputSchema.optional(),
   accountId: idSchema.optional(),
   categoryId: idSchema.optional(),
   /** `uncategorised` is a first-class filter: it is the queue of work after an import. */
@@ -227,7 +237,10 @@ export const budgetSchema = z.object({
   effectiveTo: calendarMonthSchema.nullable(),
 });
 
-export const createBudgetSchema = budgetSchema.omit({ id: true }).partial({ effectiveTo: true });
+export const createBudgetSchema = budgetSchema.omit({ id: true }).extend({
+  effectiveFrom: monthInputSchema,
+  effectiveTo: monthInputSchema.nullable().optional(),
+});
 
 /** A budget resolved against one month, with what has actually been spent. */
 export const budgetStatusSchema = z.object({
@@ -255,7 +268,7 @@ export const budgetStatusSchema = z.object({
  * month it used inside every status row.
  */
 export const budgetStatusQuerySchema = z.object({
-  month: calendarMonthSchema.optional(),
+  month: monthInputSchema.optional(),
 });
 
 // --- Reports ---------------------------------------------------------------
@@ -288,22 +301,10 @@ export const monthlyReportSchema = z.object({
   generatedAt: z.string(),
 });
 
-export const reportQuerySchema = z
-  .object({
-    month: calendarMonthSchema.optional(),
-    trailing: z.coerce.number().int().min(1).max(36).default(12),
-  })
-  // The window may not reach back past the first month there is.
-  .refine((query) => query.month === undefined || monthsUpTo(query.month) >= query.trailing, {
-    path: ['month'],
-    error: 'There are not that many months before this one',
-  });
-
-/** How many months there are from January of year 1 to this one, inclusive. */
-function monthsUpTo(value: string): number {
-  const at = month(value);
-  return (yearOf(at) - 1) * 12 + monthNumberOf(at);
-}
+export const reportQuerySchema = z.object({
+  month: monthInputSchema.optional(),
+  trailing: z.coerce.number().int().min(1).max(36).default(12),
+});
 
 // --- Import ----------------------------------------------------------------
 

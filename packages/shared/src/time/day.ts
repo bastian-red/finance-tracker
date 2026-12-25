@@ -95,6 +95,9 @@ const accepts =
     }
   };
 
+/** The oldest year this app takes from a person or a statement. */
+export const FIRST_YEAR = 1900;
+
 /** Whether `day()` takes it, for a schema that needs a yes or no. */
 export const isRealDay = accepts(day);
 

@@ -1,4 +1,4 @@
-import { isRealDay, type TransactionQuery } from '@fin/shared';
+import { dayInputSchema, type TransactionQuery } from '@fin/shared';
 
 /**
  * Building the query string for `GET /transactions`.
@@ -88,7 +88,7 @@ export function readTransactionFilters(
   // The API refuses these, and a refused filter would take the whole page down.
   const dayAt = (key: string): string | undefined => {
     const value = one(key);
-    return value !== undefined && isRealDay(value) ? value : undefined;
+    return dayInputSchema.safeParse(value).success ? value : undefined;
   };
 
   const uncategorised = one('uncategorised');

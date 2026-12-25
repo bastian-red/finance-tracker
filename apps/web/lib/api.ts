@@ -56,6 +56,13 @@ export class ContractError extends Error {
   }
 }
 
+/** `name: Cannot be empty`, for every field the API's validation refused. */
+function fieldErrors(body: unknown): string {
+  const errors = (body as { errors?: { path: string; message: string }[] } | null)?.errors;
+  if (!Array.isArray(errors)) return '';
+  return errors.map(({ path, message }) => (path ? `${path}: ${message}` : message)).join('; ');
+}
+
 /** Extract the most useful message a failed response carries. */
 async function errorFrom(path: string, response: Response): Promise<ApiError> {
   let message = response.statusText || `HTTP ${response.status}`;
@@ -63,6 +70,8 @@ async function errorFrom(path: string, response: Response): Promise<ApiError> {
   try {
     body = await response.json();
     const record = body as { message?: unknown; error?: unknown };
+    const refused = fieldErrors(body);
+    if (refused !== '') return new ApiError(response.status, refused, body);
     if (typeof record.message === 'string') {
       message = record.message;
     } else if (Array.isArray(record.message)) {

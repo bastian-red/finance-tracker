@@ -109,11 +109,29 @@ describe('days and months have to exist', () => {
     ]);
   });
 
-  it('refuses a report window that starts before year 1', () => {
-    expect(issuesOf(reportQuerySchema.safeParse({ month: '0001-11' }))).toEqual([
-      'month: There are not that many months before this one',
+  it('refuses a year before 1900 from a person, and still reads a stored one', () => {
+    const old = 'Must be in the year 1900 or later';
+    expect(issuesOf(updateTransactionSchema.safeParse({ bookedOn: '0026-01-01' }))).toEqual([
+      `bookedOn: ${old}`,
     ]);
-    expect(reportQuerySchema.safeParse({ month: '0001-12' }).success).toBe(true);
+    expect(issuesOf(transactionQuerySchema.safeParse({ from: '1899-12-31' }))).toEqual([
+      `from: ${old}`,
+    ]);
+    expect(
+      issuesOf(
+        createBudgetSchema.safeParse({
+          ...budget,
+          effectiveFrom: '0026-01',
+          effectiveTo: '1899-12',
+        }),
+      ),
+    ).toEqual([`effectiveFrom: ${old}`, `effectiveTo: ${old}`]);
+    expect(issuesOf(budgetStatusQuerySchema.safeParse({ month: '0026-01' }))).toEqual([
+      `month: ${old}`,
+    ]);
+    expect(issuesOf(reportQuerySchema.safeParse({ month: '1899-12' }))).toEqual([`month: ${old}`]);
+    expect(reportQuerySchema.safeParse({ month: '1900-01' }).success).toBe(true);
+    expect(calendarDaySchema.safeParse('1026-01-01').success).toBe(true);
   });
 });
 

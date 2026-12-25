@@ -38,6 +38,44 @@ test.describe('budgets', () => {
     await deleteBudget(page, category);
   });
 
+  test('an edit is saved, keeps the start month, and still may not overlap', async ({
+    signedIn: page,
+  }) => {
+    const category = 'Health';
+    const rows = page.getByRole('listitem').filter({ hasText: category });
+    const limit = rows.last().getByLabel(`Limit for ${category}`);
+    const until = rows.last().getByLabel('Until');
+    const edited = rows.last().locator('p[role="alert"]');
+
+    await page.goto(`/budgets?month=${referenceMonth}`);
+    await createBudget(page, category, '50', referenceMonth);
+    const period = rows.last().getByText(/ onwards$/);
+    const start = (await period.innerText()).replace(/ onwards$/, '');
+
+    await limit.fill('123.45');
+    await until.fill(referenceMonth);
+    await rows.last().getByRole('button', { name: 'Save' }).click();
+    await expect(edited).toHaveText('Budget updated.');
+
+    await page.goto(`/budgets?month=${referenceMonth}`);
+    await expect(limit).toHaveValue('123.45');
+    await expect(until).toHaveValue(referenceMonth);
+    await expect(rows.last().getByText(`${start} to ${start}`)).toBeVisible();
+
+    // A later budget for the same category now stops this one from reopening.
+    // The list is newest first, so the edited budget is still the last one.
+    await createBudget(page, category, '80', '2027-01');
+    await expect(rows).toHaveCount(2);
+    await until.fill('');
+    await rows.last().getByRole('button', { name: 'Save' }).click();
+    await expect(edited).toContainText('already covers 2027-01 onwards');
+
+    for (const left of [1, 0]) {
+      await rows.last().getByRole('button', { name: 'Delete this budget' }).click();
+      await expect(rows).toHaveCount(left);
+    }
+  });
+
   test('an overlapping budget is refused in a sentence, not a 500', async ({ signedIn: page }) => {
     const category = 'Subscriptions';
 

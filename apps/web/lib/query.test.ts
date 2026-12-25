@@ -127,6 +127,7 @@ describe('readTransactionFilters', () => {
   it('drops a day that does not exist, and a NUL from the search', () => {
     const read = readTransactionFilters({ from: '2026-02-31', to: '2028-02-29', search: 'a\0b' });
     expect(read).toMatchObject({ from: undefined, to: '2028-02-29', search: 'ab' });
+    expect(readTransactionFilters({ from: '0026-01-01' }).from).toBeUndefined();
   });
 
   it('treats an empty value as absent', () => {
