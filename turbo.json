@@ -13,7 +13,12 @@
   // Feeds the cache key. Only variables that change what gets BUILT belong here,
   // and never a secret: turbo hashes the value, so a rotated SMTP password would
   // invalidate every cached build and put the credential into the hash input.
-  "globalEnv": ["API_BASE_URL", "DEFAULT_CURRENCY", "NEXT_PUBLIC_API_BASE_URL", "NODE_ENV"],
+  //
+  // TZ is not application configuration and is deliberately absent from
+  // .env.example. It is here because it changes what a test run proves: outside
+  // the cache key, `TZ=Pacific/Kiritimati pnpm test` after a plain `pnpm test` is
+  // answered from the cache and runs nothing.
+  "globalEnv": ["API_BASE_URL", "DEFAULT_CURRENCY", "NEXT_PUBLIC_API_BASE_URL", "NODE_ENV", "TZ"],
 
   // Reaches the process without entering the cache key: runtime wiring, ports,
   // credentials, operational tuning. Changing one of these must not force a
@@ -43,13 +48,6 @@
     "SMTP_PORT",
     "SMTP_SECURE",
     "SMTP_USER",
-    // Not application configuration, and deliberately absent from .env.example.
-    // The money and date helpers in packages/shared are parsed and formatted
-    // against explicit locales, and their tests pin TZ so a machine in Santiago
-    // and a runner in UTC agree on which month a transaction falls in. Without
-    // this line turbo strips TZ and `TZ=Pacific/Kiritimati pnpm test` would
-    // quietly run in the machine's own zone, passing while proving nothing.
-    "TZ",
     "WEB_PORT"
   ],
 

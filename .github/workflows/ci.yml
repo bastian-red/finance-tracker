@@ -86,9 +86,10 @@ jobs:
       - run: pnpm db:generate
       - name: Unit tests
         run: pnpm test
-      # Same suite, one variable different. TZ is in turbo.json's
-      # globalPassThroughEnv specifically so this line can reach the child
-      # process; packages/shared's money and date helpers are tested against
+      # Same suite, one variable different. TZ is in turbo.json's globalEnv
+      # so that it reaches the child process and is part of the cache key.
+      # Outside the key, this step replays the run above and proves nothing.
+      # packages/shared's money and date helpers are tested against
       # explicit locales precisely so a machine in Santiago and a runner in
       # UTC agree on which month a transaction falls in, and the only way to
       # know that assumption holds is to actually run it somewhere that is
