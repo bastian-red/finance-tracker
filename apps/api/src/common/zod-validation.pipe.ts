@@ -38,9 +38,28 @@ export class ZodValidationPipe<T extends ZodTypeAny> implements PipeTransform<un
 
   transform(value: unknown, _metadata?: ArgumentMetadata): z.infer<T> {
     const result = this.schema.safeParse(value);
-    if (result.success) return result.data;
-    throw new BadRequestException(bodyFor(result.error));
+    if (!result.success) throw new BadRequestException(bodyFor(result.error));
+
+    const errors = nulIssues(result.data);
+    if (errors.length > 0) {
+      throw new BadRequestException({ statusCode: 400, message: 'Validation failed', errors });
+    }
+    return result.data;
   }
+}
+
+export const NUL_MESSAGE = 'Text cannot contain a NUL character';
+
+const hasNul = (value: unknown): boolean => {
+  if (typeof value === 'string') return value.includes('\0');
+  return typeof value === 'object' && value !== null && Object.values(value).some(hasNul);
+};
+
+/** Postgres text cannot hold a NUL, so no field of any payload may carry one. */
+function nulIssues(payload: unknown): ValidationIssue[] {
+  return Object.entries(Object(payload) as object)
+    .filter(([, value]) => hasNul(value))
+    .map(([path]) => ({ path, message: NUL_MESSAGE }));
 }
 
 /**

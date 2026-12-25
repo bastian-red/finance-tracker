@@ -64,6 +64,7 @@ export function day(value: string): CalendarDay {
   const year = Number(match[1]);
   const month = Number(match[2]);
   const date = Number(match[3]);
+  if (year < 1) throw new TimeError(`There is no year 0: ${value}`);
   if (month < 1 || month > 12) throw new TimeError(`Month out of range in ${value}`);
   if (date < 1 || date > daysInMonth(year, month)) {
     throw new TimeError(
@@ -78,9 +79,27 @@ export function month(value: string): CalendarMonth {
   const match = MONTH_PATTERN.exec(value);
   if (!match) throw new TimeError(`Not a calendar month (expected YYYY-MM): ${value}`);
   const monthNumber = Number(match[2]);
+  if (Number(match[1]) < 1) throw new TimeError(`There is no year 0: ${value}`);
   if (monthNumber < 1 || monthNumber > 12) throw new TimeError(`Month out of range in ${value}`);
   return value as CalendarMonth;
 }
+
+const accepts =
+  (parse: (value: string) => unknown) =>
+  (value: string): boolean => {
+    try {
+      parse(value);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+/** Whether `day()` takes it, for a schema that needs a yes or no. */
+export const isRealDay = accepts(day);
+
+/** Whether `month()` takes it. */
+export const isRealMonth = accepts(month);
 
 const pad = (value: number, width: number): string => String(value).padStart(width, '0');
 
@@ -129,7 +148,9 @@ export function addMonths(value: CalendarMonth, delta: number): CalendarMonth {
 export function monthRange(from: CalendarMonth, to: CalendarMonth): CalendarMonth[] {
   if (from > to) throw new TimeError(`Month range runs backwards: ${from} to ${to}`);
   const out: CalendarMonth[] = [];
-  for (let cursor = from; cursor <= to; cursor = addMonths(cursor, 1)) out.push(cursor);
+  // Never steps past `to`: there is no month after 9999-12.
+  for (let cursor = from; cursor < to; cursor = addMonths(cursor, 1)) out.push(cursor);
+  out.push(to);
   return out;
 }
 

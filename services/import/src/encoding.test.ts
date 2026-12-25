@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { decodeStatement } from './encoding';
+import { decodeStatement, decodeStatementAs } from './encoding';
 
 const fixture = (name: string): Buffer =>
   readFileSync(fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url)));
@@ -10,6 +10,12 @@ describe('decodeStatement', () => {
   it('reads plain UTF-8 as itself', () => {
     const bytes = Buffer.from('Café,Amount\n', 'utf8');
     expect(decodeStatement(bytes)).toEqual({ text: 'Café,Amount\n', encoding: 'utf-8' });
+  });
+
+  it('drops a NUL, which Postgres cannot store', () => {
+    const bytes = Buffer.from('Caf\0é,1\n', 'utf8');
+    expect(decodeStatement(bytes).text).toBe('Café,1\n');
+    expect(decodeStatementAs(bytes, 'utf-8').text).toBe('Café,1\n');
   });
 
   it('strips a UTF-8 BOM rather than leaving it glued to the first header cell', () => {

@@ -58,6 +58,8 @@ export const PRISMA_NOT_FOUND = 'P2025';
 export const PG_UNIQUE_VIOLATION = '23505';
 export const PG_FOREIGN_KEY_VIOLATION = '23503';
 export const PG_CHECK_VIOLATION = '23514';
+/** Text the database cannot hold: in practice, a NUL character. */
+export const PG_UNSTORABLE_TEXT = '22021';
 /** An EXCLUDE constraint. Prisma has no code of its own for it. */
 export const PG_EXCLUSION_VIOLATION = '23P01';
 
@@ -127,6 +129,11 @@ export function isCheckViolation(err: unknown, constraint?: string): boolean {
  */
 export function isExclusionViolation(err: unknown, constraint?: string): boolean {
   return violates(err, PG_EXCLUSION_VIOLATION, constraint);
+}
+
+/** A NUL character reached Postgres, in a value or in a lookup. */
+export function isUnstorableText(err: unknown): boolean {
+  return violates(err, PG_UNSTORABLE_TEXT);
 }
 
 /** A write that expected an existing row and did not find one. */

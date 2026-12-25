@@ -20,9 +20,11 @@ import {
   isForeignKeyViolation,
   isNotFound,
   isUniqueViolation,
+  isUnstorableText,
   TRANSACTION_EXTERNAL_ID_UNIQUE,
 } from '@fin/db';
 import type { Response } from 'express';
+import { NUL_MESSAGE } from './zod-validation.pipe';
 
 interface ErrorBody {
   statusCode: number;
@@ -124,6 +126,11 @@ function fallbackFor(error: unknown): { status: HttpStatus; message: string } | 
     // Includes the ledger's triggers. They raise a sentence, not a constraint name,
     // so there is nothing to match a rule on.
     return { status: HttpStatus.BAD_REQUEST, message: 'That change breaks a rule of the ledger.' };
+  }
+  if (isUnstorableText(error)) {
+    // Bodies and queries are refused earlier, with the field named. This is for
+    // what no schema sees: route params, page cursors, multipart fields.
+    return { status: HttpStatus.BAD_REQUEST, message: NUL_MESSAGE };
   }
   if (isForeignKeyViolation(error)) {
     // The referenced row does not exist, or does not belong to this user. Both

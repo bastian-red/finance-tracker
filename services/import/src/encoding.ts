@@ -35,8 +35,21 @@ export interface DecodedStatement {
 const UTF8_BOM = [0xef, 0xbb, 0xbf];
 const REPLACEMENT = '\ufffd';
 
+/**
+ * Postgres text cannot hold a NUL, and it carries nothing a reader would miss, so
+ * it is dropped here and one bad byte never costs somebody the whole statement.
+ */
+const withoutNul = (decoded: DecodedStatement): DecodedStatement => ({
+  ...decoded,
+  text: decoded.text.replaceAll('\0', ''),
+});
+
 /** Decode, choosing the encoding from the bytes themselves. */
 export function decodeStatement(bytes: Buffer): DecodedStatement {
+  return withoutNul(detectAndDecode(bytes));
+}
+
+function detectAndDecode(bytes: Buffer): DecodedStatement {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) {
     return { text: decodeUtf16(bytes.subarray(2), 'le'), encoding: 'utf-16le' };
   }
@@ -61,6 +74,10 @@ export function decodeStatement(bytes: Buffer): DecodedStatement {
  * stale value must not make an otherwise readable file unopenable.
  */
 export function decodeStatementAs(bytes: Buffer, encoding: string): DecodedStatement {
+  return withoutNul(decodeAs(bytes, encoding));
+}
+
+function decodeAs(bytes: Buffer, encoding: string): DecodedStatement {
   switch (encoding) {
     case 'utf-8':
       return {
@@ -77,7 +94,7 @@ export function decodeStatementAs(bytes: Buffer, encoding: string): DecodedState
     case 'utf-16be':
       return { text: decodeUtf16(stripUtf16Bom(bytes), 'be'), encoding: 'utf-16be' };
     default:
-      return decodeStatement(bytes);
+      return detectAndDecode(bytes);
   }
 }
 

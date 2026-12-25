@@ -584,5 +584,5 @@ export function toWire(preview: PreviewResult): ImportPreview {
 function shiftDay(value: CalendarDay, days: number): CalendarDay {
   const at = toUtcDate(value);
   at.setUTCDate(at.getUTCDate() + days);
-  return fromUtcDate(at);
+  return at.getUTCFullYear() > 9999 ? day('9999-12-31') : fromUtcDate(at);
 }

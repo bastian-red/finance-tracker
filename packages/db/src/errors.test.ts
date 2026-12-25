@@ -10,6 +10,7 @@ import {
   isForeignKeyViolation,
   isNotFound,
   isUniqueViolation,
+  isUnstorableText,
   prismaOptions,
 } from './index';
 
@@ -111,6 +112,12 @@ describe('other classifications', () => {
     expect(isCheckViolation(check)).toBe(true);
     expect(isCheckViolation(check, BUDGET_LIMIT_POSITIVE)).toBe(true);
     expect(isCheckViolation(check, BUDGET_NO_OVERLAP)).toBe(false);
+  });
+
+  it('recognises a NUL character, which text cannot hold', () => {
+    const message = 'invalid byte sequence for encoding "UTF8": 0x00';
+    expect(isUnstorableText(violation('P2039', '22021', message))).toBe(true);
+    expect(isUnstorableText(check)).toBe(false);
   });
 
   it('recognises a missing row', () => {

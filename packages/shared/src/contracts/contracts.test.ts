@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   amountMinorSchema,
   budgetSchema,
+  budgetStatusQuerySchema,
   calendarDaySchema,
   commitImportSchema,
+  createBudgetSchema,
+  createCategorySchema,
   createTransactionSchema,
   matcherSchema,
+  reportQuerySchema,
+  signupSchema,
   transactionQuerySchema,
+  updateTransactionSchema,
 } from './index';
 
 /**
@@ -50,6 +56,106 @@ describe('days cross the wire as strings', () => {
     // An instant would be read back in the browser's zone, which files the
     // first of the month under the previous month everywhere west of UTC.
     expect(calendarDaySchema.safeParse(value).success).toBe(false);
+  });
+});
+
+const issuesOf = (result: {
+  error?: { issues: { path: PropertyKey[]; message: string }[] };
+}): string[] =>
+  (result.error?.issues ?? []).map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+
+describe('days and months have to exist', () => {
+  const NO_DAY = 'That day does not exist in the calendar';
+  const NO_MONTH = 'That month does not exist in the calendar';
+  const transaction = { accountId: 'a1', amountMinor: -1, description: 'Coffee' };
+  const budget = { categoryId: 'c1', limitMinor: 1 };
+
+  it.each(['2026-02-31', '2026-13-45', '2027-02-29', '2026-04-00', '0000-01-01'])(
+    'names the field that says %s',
+    (value) => {
+      expect(
+        issuesOf(createTransactionSchema.safeParse({ ...transaction, bookedOn: value })),
+      ).toEqual([`bookedOn: ${NO_DAY}`]);
+      expect(issuesOf(updateTransactionSchema.safeParse({ bookedOn: value }))).toEqual([
+        `bookedOn: ${NO_DAY}`,
+      ]);
+      expect(issuesOf(transactionQuerySchema.safeParse({ from: value, to: value }))).toEqual([
+        `from: ${NO_DAY}`,
+        `to: ${NO_DAY}`,
+      ]);
+    },
+  );
+
+  it.each(['2027-13', '2027-00', '0000-05'])('names the field that says %s', (value) => {
+    expect(
+      issuesOf(
+        createBudgetSchema.safeParse({ ...budget, effectiveFrom: value, effectiveTo: value }),
+      ),
+    ).toEqual([`effectiveFrom: ${NO_MONTH}`, `effectiveTo: ${NO_MONTH}`]);
+    expect(issuesOf(budgetStatusQuerySchema.safeParse({ month: value }))).toEqual([
+      `month: ${NO_MONTH}`,
+    ]);
+    expect(issuesOf(reportQuerySchema.safeParse({ month: value }))).toEqual([`month: ${NO_MONTH}`]);
+  });
+
+  it('keeps leap days', () => {
+    expect(calendarDaySchema.parse('2028-02-29')).toBe('2028-02-29');
+    expect(calendarDaySchema.parse('2000-02-29')).toBe('2000-02-29');
+  });
+
+  it('keeps the format text for something that is not a date at all', () => {
+    expect(issuesOf(calendarDaySchema.safeParse('yesterday'))).toEqual([
+      ': Expected a calendar day, YYYY-MM-DD',
+    ]);
+  });
+
+  it('refuses a report window that starts before year 1', () => {
+    expect(issuesOf(reportQuerySchema.safeParse({ month: '0001-11' }))).toEqual([
+      'month: There are not that many months before this one',
+    ]);
+    expect(reportQuerySchema.safeParse({ month: '0001-12' }).success).toBe(true);
+  });
+});
+
+describe('error texts are plain', () => {
+  it('for a missing, a wrong and an empty value', () => {
+    expect(
+      issuesOf(
+        createTransactionSchema.safeParse({ accountId: 7, amountMinor: '1', description: '' }),
+      ),
+    ).toEqual([
+      'accountId: Must be text',
+      'bookedOn: Required',
+      'amountMinor: Must be a number',
+      'description: Cannot be empty',
+    ]);
+  });
+
+  it('for the sign-up form', () => {
+    const form = { name: 'x'.repeat(121), email: 'nope', password: 'short', currency: 'eur' };
+    expect(issuesOf(signupSchema.safeParse(form))).toEqual([
+      'email: Must be a valid email address',
+      'password: Must have at least 10 characters',
+      'name: Must have at most 120 characters',
+      'currency: Expected a three-letter ISO 4217 code',
+    ]);
+  });
+
+  it('for numbers, choices and whole payloads', () => {
+    expect(
+      issuesOf(createCategorySchema.safeParse({ name: 'a', kind: 'other', colorSlot: 1.5 })),
+    ).toEqual(['kind: Must be one of: income, expense', 'colorSlot: Must be a whole number']);
+    expect(issuesOf(transactionQuerySchema.safeParse({ limit: '5000' }))).toEqual([
+      'limit: Must be at most 200',
+    ]);
+    expect(issuesOf(transactionQuerySchema.safeParse({ limit: 'many' }))).toEqual([
+      'limit: Must be a number',
+    ]);
+    expect(issuesOf(matcherSchema.safeParse({ type: 'glob', value: '*' }))).toEqual([
+      'type: Is not valid',
+    ]);
+    expect(issuesOf(createCategorySchema.safeParse('text'))).toEqual([': Must be an object']);
+    expect(issuesOf(createCategorySchema.safeParse(undefined))).toEqual([': Required']);
   });
 });
 

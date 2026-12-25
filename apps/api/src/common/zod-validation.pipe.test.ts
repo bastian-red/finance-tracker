@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { createTransactionSchema, transactionQuerySchema } from '@fin/shared';
+import { createRuleSchema, createTransactionSchema, transactionQuerySchema } from '@fin/shared';
 import { describe, expect, it } from 'vitest';
 import { ZodValidationPipe, type ValidationErrorBody } from './zod-validation.pipe';
 
@@ -68,6 +68,24 @@ describe('ZodValidationPipe', () => {
     }
   });
 
+  it('refuses a NUL in any field, and names the field', () => {
+    const pipe = new ZodValidationPipe(createRuleSchema);
+    try {
+      pipe.transform({ categoryId: 'c\0', matcher: { type: 'contains', value: 'a\0b' } });
+      expect.unreachable('a NUL must not validate');
+    } catch (error) {
+      const message = 'Text cannot contain a NUL character';
+      expect(bodyOf(error)).toEqual({
+        statusCode: 400,
+        message: 'Validation failed',
+        errors: [
+          { path: 'categoryId', message },
+          { path: 'matcher', message },
+        ],
+      });
+    }
+  });
+
   it('reports a whole-payload failure with an empty path', () => {
     const pipe = new ZodValidationPipe(createTransactionSchema);
     try {
@@ -75,9 +93,7 @@ describe('ZodValidationPipe', () => {
       expect.unreachable('a string is not a transaction');
     } catch (error) {
       const body = bodyOf(error);
-      expect(body.errors).toEqual([
-        { path: '', message: 'Invalid input: expected object, received string' },
-      ]);
+      expect(body.errors).toEqual([{ path: '', message: 'Must be an object' }]);
     }
   });
 });

@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@fin/shared';
+import { isRealDay, type TransactionQuery } from '@fin/shared';
 
 /**
  * Building the query string for `GET /transactions`.
@@ -85,18 +85,23 @@ export function readTransactionFilters(
     const first = Array.isArray(value) ? value[0] : value;
     return first === undefined || first === '' ? undefined : first;
   };
+  // The API refuses these, and a refused filter would take the whole page down.
+  const dayAt = (key: string): string | undefined => {
+    const value = one(key);
+    return value !== undefined && isRealDay(value) ? value : undefined;
+  };
 
   const uncategorised = one('uncategorised');
   const limit = one('limit');
   const parsedLimit = limit === undefined ? undefined : Number.parseInt(limit, 10);
 
   return {
-    from: one('from'),
-    to: one('to'),
+    from: dayAt('from'),
+    to: dayAt('to'),
     accountId: one('accountId'),
     categoryId: one('categoryId'),
     uncategorised: uncategorised === undefined ? undefined : uncategorised !== 'false',
-    search: one('search'),
+    search: one('search')?.replaceAll('\0', ''),
     cursor: one('cursor'),
     limit:
       parsedLimit !== undefined && Number.isInteger(parsedLimit) && parsedLimit > 0

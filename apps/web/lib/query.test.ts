@@ -124,6 +124,11 @@ describe('readTransactionFilters', () => {
     expect(readTransactionFilters({ categoryId: [] }).categoryId).toBeUndefined();
   });
 
+  it('drops a day that does not exist, and a NUL from the search', () => {
+    const read = readTransactionFilters({ from: '2026-02-31', to: '2028-02-29', search: 'a\0b' });
+    expect(read).toMatchObject({ from: undefined, to: '2028-02-29', search: 'ab' });
+  });
+
   it('treats an empty value as absent', () => {
     expect(readTransactionFilters({ search: '', from: '' })).toEqual({
       from: undefined,

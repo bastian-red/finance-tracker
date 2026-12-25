@@ -67,6 +67,10 @@ describe('parsing', () => {
     expect(() => day('2026-01-00')).toThrow(TimeError);
   });
 
+  it('has no year 0, and neither has Postgres', () => {
+    expect(() => day('0000-05-01')).toThrow(TimeError);
+  });
+
   it('knows February in leap and century years', () => {
     expect(daysInMonth(2024, 2)).toBe(29);
     expect(daysInMonth(2026, 2)).toBe(28);
@@ -76,7 +80,7 @@ describe('parsing', () => {
     expect(() => day('2100-02-29')).toThrow(TimeError);
   });
 
-  it.each(['2026-13', '2026-00', '2026', '26-03'])('rejects %s as a month', (value) => {
+  it.each(['2026-13', '2026-00', '0000-05', '2026', '26-03'])('rejects %s as a month', (value) => {
     expect(() => month(value)).toThrow(TimeError);
   });
 
@@ -124,6 +128,7 @@ describe('month arithmetic', () => {
     ]);
     expect(monthRange(makeMonth(2026, 2), makeMonth(2026, 2))).toEqual(['2026-02']);
     expect(() => monthRange(makeMonth(2026, 3), makeMonth(2026, 2))).toThrow(/backwards/);
+    expect(monthRange(month('9999-11'), month('9999-12'))).toEqual(['9999-11', '9999-12']);
   });
 
   it('gives a trend chart every month, including the empty ones', () => {

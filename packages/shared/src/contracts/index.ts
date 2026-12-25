@@ -18,15 +18,25 @@
  *   in Santiago gives 28 February. See `time/day.ts`.
  */
 import { z } from 'zod';
+import { isRealDay, isRealMonth, month, monthNumberOf, yearOf } from '../time/day';
+import './messages';
 
-/** `YYYY-MM-DD`. The regex is the cheap half; `day()` rejects 31 February. */
+/** `YYYY-MM-DD`, and a day that exists: 31 February is refused here, not rolled over. */
 export const calendarDaySchema = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected a calendar day, YYYY-MM-DD');
+  .regex(/^\d{4}-\d{2}-\d{2}$/, {
+    error: 'Expected a calendar day, YYYY-MM-DD',
+    abort: true,
+  })
+  .refine(isRealDay, { error: 'That day does not exist in the calendar', abort: true });
 
 export const calendarMonthSchema = z
   .string()
-  .regex(/^\d{4}-\d{2}$/, 'Expected a calendar month, YYYY-MM');
+  .regex(/^\d{4}-\d{2}$/, {
+    error: 'Expected a calendar month, YYYY-MM',
+    abort: true,
+  })
+  .refine(isRealMonth, { error: 'That month does not exist in the calendar', abort: true });
 
 /**
  * An amount in minor units.
@@ -278,10 +288,22 @@ export const monthlyReportSchema = z.object({
   generatedAt: z.string(),
 });
 
-export const reportQuerySchema = z.object({
-  month: calendarMonthSchema.optional(),
-  trailing: z.coerce.number().int().min(1).max(36).default(12),
-});
+export const reportQuerySchema = z
+  .object({
+    month: calendarMonthSchema.optional(),
+    trailing: z.coerce.number().int().min(1).max(36).default(12),
+  })
+  // The window may not reach back past the first month there is.
+  .refine((query) => query.month === undefined || monthsUpTo(query.month) >= query.trailing, {
+    path: ['month'],
+    error: 'There are not that many months before this one',
+  });
+
+/** How many months there are from January of year 1 to this one, inclusive. */
+function monthsUpTo(value: string): number {
+  const at = month(value);
+  return (yearOf(at) - 1) * 12 + monthNumberOf(at);
+}
 
 // --- Import ----------------------------------------------------------------
 
