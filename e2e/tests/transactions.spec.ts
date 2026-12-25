@@ -100,6 +100,50 @@ test.describe('the ledger', () => {
     await expect(savedNote(restore)).toHaveText('Saved.');
   });
 
+  test('editing the notes keeps a category that a rule set', async ({ signedIn: page }) => {
+    const byRule = '(category set by a rule)';
+
+    await page.goto('/transactions');
+    // The last such row: the test above works on the first one. Found by id from
+    // here on, because the mark itself is what may go away.
+    const marked = page.getByRole('row').filter({ hasText: byRule }).last();
+    const id = await marked.getByLabel(/^Category for /).getAttribute('id');
+    const inline = page.locator(`[id="${id}"]`);
+    const row = page.getByRole('row').filter({ has: inline });
+    const before = await inline.inputValue();
+
+    // The fields are mounted only while the form is open.
+    const notes = row.getByLabel('Notes');
+    const category = row.getByLabel('Category', { exact: true });
+    const open = () => row.getByRole('group').getByText('Edit').first().click();
+    const save = async () => {
+      await row.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(notice(page).first()).toContainText('Transaction saved');
+      await page.goto('/transactions');
+    };
+
+    await open();
+    const notesBefore = await notes.inputValue();
+    await notes.fill('Shared with a friend');
+    await save();
+    await expect(inline).toHaveValue(before);
+    await expect(row).toContainText(byRule);
+
+    // A category the person did change is theirs, also after they change it back.
+    await open();
+    await expect(notes).toHaveValue('Shared with a friend');
+    await category.selectOption('');
+    await save();
+    await expect(inline).toHaveValue('');
+
+    await open();
+    await category.selectOption(before);
+    await notes.fill(notesBefore);
+    await save();
+    await expect(inline).toHaveValue(before);
+    await expect(row).not.toContainText(byRule);
+  });
+
   test('the next page is a cursor, never an offset', async ({ signedIn: page }) => {
     await page.goto('/transactions');
 

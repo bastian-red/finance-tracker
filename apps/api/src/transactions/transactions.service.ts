@@ -148,6 +148,10 @@ export class TransactionsService {
    * and it has to be distinguishable from "do not touch the category". zod's
    * `.partial()` omits absent keys from its output, so key presence is the honest
    * test and the only one that can tell those two apart.
+   *
+   * The category the row already has is not a change. The edit form sends every
+   * field it shows, and saving new notes must not turn a rule's category into one
+   * a person chose.
    */
   async update(userId: string, id: string, input: UpdateTransaction): Promise<Transaction> {
     const existing = await this.prisma.transaction.findFirst({ where: { id, userId } });
@@ -158,7 +162,7 @@ export class TransactionsService {
     const amountMinor = input.amountMinor ?? existing.amountMinor;
     const description = input.description ?? existing.description;
 
-    const categoryChanged = 'categoryId' in input;
+    const categoryChanged = 'categoryId' in input && input.categoryId !== existing.categoryId;
     const assignment = categoryChanged
       ? await this.assign(userId, input.categoryId, { description, amountMinor })
       : {};
