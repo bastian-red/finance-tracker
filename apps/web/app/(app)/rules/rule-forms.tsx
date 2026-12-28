@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition, type FormEvent, type JSX } from 'react';
 import { Notice } from '../../../components/notice';
 import type { ActionResult } from '../../../lib/action-result';
+import { majorFromAmountMinor, typedAmountMinor } from '../../../lib/form-fields';
 import { money } from '../../../lib/format';
 import { previewMatcher } from '../../../lib/matcher';
 import { createRuleAction, deleteRuleAction, updateRuleAction } from './actions';
@@ -80,11 +81,11 @@ function boundSentence(
   format: { currency: string; locale: string },
 ): string {
   const readable = (raw: string): string | null => {
-    const value = Number.parseFloat(raw.replace(',', '.'));
-    if (!Number.isFinite(value)) return null;
+    const value = typedAmountMinor(raw, format.currency);
+    if (value === null) return null;
     // Display only. The action converts by string surgery; this line never
     // produces a value that is sent anywhere.
-    return money(Math.round(value * 100), format, 'always');
+    return money(value, format, 'always');
   };
 
   const low = min.trim() === '' ? null : readable(min);
@@ -119,8 +120,10 @@ function RuleFields({
 }): JSX.Element {
   const [type, setType] = useState<Matcher['type']>(rule?.matcher.type ?? 'contains');
   const [value, setValue] = useState(rule?.matcher.value ?? '');
-  const [min, setMin] = useState(rule ? majorOf(rule.minAmountMinor) : '');
-  const [max, setMax] = useState(rule ? majorOf(rule.maxAmountMinor) : '');
+  const bound = (amountMinor: number | null | undefined): string =>
+    amountMinor == null ? '' : majorFromAmountMinor(amountMinor, currency);
+  const [min, setMin] = useState(bound(rule?.minAmountMinor));
+  const [max, setMax] = useState(bound(rule?.maxAmountMinor));
 
   // Recomputed only when the pattern or the samples change, not on every render
   // of the parent. With a dozen samples this is a dozen regex executions.
@@ -255,10 +258,12 @@ function RuleFields({
           keystroke, and an assertive region would interrupt a screen reader
           mid-word on every character typed into the field above. */}
       <div className="stack-tight" id={`${idPrefix}-tester`}>
-        <h4>Against your last transactions</h4>
+        <p className="tester-title">Against your last transactions</p>
 
-        {preview.problem !== null ? (
-          <p className="state state-exceeded" aria-live="polite">
+        {value.trim() === '' ? (
+          <p className="empty">Type a pattern to see what it would catch.</p>
+        ) : preview.problem !== null ? (
+          <p className="state state-long state-exceeded" aria-live="polite">
             <span aria-hidden="true" className="state-glyph">
               &times;
             </span>
@@ -270,11 +275,7 @@ function RuleFields({
           </p>
         ) : (
           <>
-            <p aria-live="polite">
-              {value.trim() === ''
-                ? 'Type a pattern to see what it would catch.'
-                : `${matchCount} of ${samples.length} would match.`}
-            </p>
+            <p aria-live="polite">{`${matchCount} of ${samples.length} would match.`}</p>
             <div className="table-scroll">
               <table>
                 <caption className="visually-hidden">
@@ -320,16 +321,6 @@ function RuleFields({
       </div>
     </>
   );
-}
-
-/** Minor units back to the major-unit text the form edits. Never divides in float. */
-function majorOf(amountMinor: number | null): string {
-  if (amountMinor === null) return '';
-  const negative = amountMinor < 0;
-  const digits = String(Math.abs(amountMinor)).padStart(3, '0');
-  const whole = digits.slice(0, -2);
-  const fraction = digits.slice(-2);
-  return `${negative ? '-' : ''}${whole}.${fraction}`;
 }
 
 export function CreateRuleForm({

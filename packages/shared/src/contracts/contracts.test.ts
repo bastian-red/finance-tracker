@@ -6,10 +6,13 @@ import {
   calendarDaySchema,
   commitImportSchema,
   createBudgetSchema,
+  categorySchema,
+  createAccountSchema,
   createCategorySchema,
   createTransactionSchema,
   matcherSchema,
   reportQuerySchema,
+  sessionUserSchema,
   signupSchema,
   transactionQuerySchema,
   updateTransactionSchema,
@@ -24,6 +27,55 @@ import {
  * never arrive as an instant, and that the query defaults are the ones the API
  * and the web app both assume.
  */
+describe('a name somebody typed', () => {
+  const names = {
+    signup: (name: string) =>
+      signupSchema.safeParse({ email: 'a@b.test', password: 'long-enough', name }),
+    account: (name: string) => createAccountSchema.safeParse({ name, kind: 'cash' }),
+    category: (name: string) => createCategorySchema.safeParse({ name, kind: 'expense' }),
+    transaction: (name: string) => updateTransactionSchema.safeParse({ description: name }),
+  };
+
+  it.each(Object.entries(names))('for a %s is refused when nobody could see it', (_what, parse) => {
+    for (const blank of [
+      '',
+      '   ',
+      '\t\n',
+      '\u00a0',
+      '\u200b',
+      '\u3164',
+      '\u2800',
+      ' \u200d\ufe0f ',
+    ]) {
+      const result = parse(blank);
+      expect(result.success, JSON.stringify(blank)).toBe(false);
+      expect(result.error?.issues[0]?.message).toBe('Cannot be blank');
+    }
+    for (const seen of ['Ana', '\u4f60\u597d', '7', '\u{1f3e0}'])
+      expect(parse(seen).success).toBe(true);
+  });
+
+  it('loses the spaces around it, and keeps the joiners inside it', () => {
+    expect(names.signup('  Ana Ruiz  ').data?.name).toBe('Ana Ruiz');
+    expect(names.signup('\u0646\u200c\u0645').data?.name).toBe('\u0646\u200c\u0645');
+  });
+
+  it('stored before this rule still loads', () => {
+    const user = {
+      id: 'u',
+      email: 'a@b.test',
+      name: '   ',
+      locale: 'es-ES',
+      timeZone: 'UTC',
+      currency: 'EUR',
+    };
+    expect(sessionUserSchema.safeParse(user).success).toBe(true);
+    expect(
+      categorySchema.safeParse({ id: 'c', name: '\u3164', kind: 'expense', colorSlot: 0 }).success,
+    ).toBe(true);
+  });
+});
+
 describe('amounts cross the wire as integer minor units', () => {
   it('accepts an integer count of cents', () => {
     expect(amountMinorSchema.parse(-8990)).toBe(-8990);
@@ -145,7 +197,7 @@ describe('error texts are plain', () => {
       'accountId: Must be text',
       'bookedOn: Required',
       'amountMinor: Must be a number',
-      'description: Cannot be empty',
+      'description: Cannot be blank',
     ]);
   });
 

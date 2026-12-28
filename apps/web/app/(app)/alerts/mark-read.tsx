@@ -39,7 +39,9 @@ export function MarkRead({ alertId, label }: { alertId: string; label: string })
             carries which alert it belongs to. */}
         <span className="visually-hidden">: {label}</span>
       </button>
-      <span role="status">{error ?? ''}</span>
+      <span className="field-error" role="status">
+        {error ?? ''}
+      </span>
     </span>
   );
 }

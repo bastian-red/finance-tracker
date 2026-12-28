@@ -102,10 +102,7 @@ test('captures the demo', async ({ signedIn: page }) => {
   await test.step('the rule tester', async () => {
     await page.goto('/rules');
     await page.getByLabel('Pattern').first().fill('mercadona');
-    await page
-      .getByRole('heading', { name: 'Against your last transactions' })
-      .first()
-      .scrollIntoViewIfNeeded();
+    await page.getByText('Against your last transactions').first().scrollIntoViewIfNeeded();
     // The verdict is the point of this frame: the "What the engine sees" column
     // is what makes the normalisation visible.
     await expect(page.getByText(/\d+ of \d+ would match/)).toBeVisible();

@@ -107,6 +107,48 @@ describe('the edges of the calendar', () => {
   });
 });
 
+describe('a name nobody could see', () => {
+  it('answers 400 and names the field', async () => {
+    for (const blank of ['   ', '\u00a0', '\u200b', '\u3164']) {
+      const signup = {
+        email: 'blank@integration.local',
+        password: 'long-enough-password',
+        name: blank,
+      };
+      const cases: ['post' | 'patch', string, object, string][] = [
+        ['post', '/auth/signup', signup, 'name'],
+        ['post', '/accounts', { name: blank, kind: 'cash' }, 'name'],
+        ['post', '/categories', { name: blank, kind: 'expense' }, 'name'],
+        ['post', '/transactions', { ...transaction(), description: blank }, 'description'],
+        ['patch', `/transactions/${transactionId}`, { description: blank }, 'description'],
+      ];
+      for (const [method, path, body, field] of cases) {
+        const response = await send(method, path, body);
+        expect([path, response.status, response.body]).toEqual([
+          path,
+          400,
+          {
+            statusCode: 400,
+            message: 'Validation failed',
+            errors: [{ path: field, message: 'Cannot be blank' }],
+          },
+        ]);
+      }
+    }
+  });
+
+  it('does not lock out an account that already has one', async () => {
+    const old = await makeUser(harness, 'blank-name');
+    await harness.prisma.user.update({ where: { id: old.id }, data: { name: '\u3164' } });
+    const { body } = await harness.http
+      .post('/auth/login')
+      .send({ email: old.email, password: 'integration-lane-password' })
+      .expect(200);
+    expect(body).toMatchObject({ id: old.id, name: '\u3164' });
+    await dropUser(harness, old);
+  });
+});
+
 describe('a NUL character', () => {
   it('answers 400 and names the field, in every free text', async () => {
     const categoryId = user.categories.get('Groceries');

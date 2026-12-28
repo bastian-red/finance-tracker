@@ -90,11 +90,11 @@ pnpm --filter @fin/db exec prisma migrate deploy >/dev/null
 
 # Built directly rather than through `turbo run test:integration`, because this
 # lane is about the datastores and turbo's task graph is not what is under test.
-# `@fin/api^...` selects the API's workspace dependencies without the API itself,
-# so a package added to apps/api/package.json next month is built without anyone
-# editing this line.
-echo "==> Building the packages the API imports"
-pnpm --filter "@fin/api^..." run build >/dev/null
+# `@fin/api...` selects the API and its workspace dependencies, so a package added to
+# apps/api/package.json next month is built without anyone editing this line. The API
+# itself is there because one test runs its compiled output.
+echo "==> Building the API"
+pnpm --filter "@fin/api..." run build >/dev/null
 
 echo "==> Seeding the demo ledger"
 pnpm --filter @fin/db run seed

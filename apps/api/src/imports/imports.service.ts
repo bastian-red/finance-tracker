@@ -315,8 +315,8 @@ export class ImportsService {
         ? firstPass
         : this.guard(() => buildPreview(bytes, format, { ...context, existing }, options));
 
-    await this.persist(record.id, bytes, format, preview);
-    return preview;
+    const committed = await this.persist(record.id, bytes, format, preview);
+    return committed ? { ...preview, status: 'committed' } : preview;
   }
 
   /**
@@ -340,23 +340,23 @@ export class ImportsService {
    * **A committed import is never written again.** The status is re-read under
    * the lock, because the commit may have landed while this rebuild was parsing.
    * Writing `ready` over `committed` would reopen an import whose rows are already
-   * in the ledger and let it be committed a second time.
+   * in the ledger and let it be committed a second time. Answers whether that is so.
    */
   private async persist(
     importId: string,
     bytes: Buffer,
     format: DetectedFormat,
     preview: PreviewResult,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const raw = this.rawFor(bytes, format);
 
-    await this.prisma.$transaction(
+    return this.prisma.$transaction(
       async (tx) => {
         const locked = await tx.$queryRaw<{ status: string }[]>`
           SELECT status::text AS status FROM imports WHERE id = ${importId} FOR UPDATE
         `;
         const status = locked[0]?.status;
-        if (status === undefined || status === 'committed') return;
+        if (status === undefined || status === 'committed') return status === 'committed';
 
         await tx.importRow.deleteMany({ where: { importId } });
         await tx.importRow.createMany({
@@ -385,6 +385,7 @@ export class ImportsService {
             error: null,
           },
         });
+        return false;
       },
       // Prisma's interactive default is 5 s, sized for a handful of statements.
       // A 20,000-row statement is one large insert, and a rebuild queued behind

@@ -82,10 +82,7 @@ export default async function TransactionsPage({
         </div>
 
         {accounts.length === 0 ? (
-          <p className="empty">
-            A transaction belongs to an account, and there are none yet. Accounts are created with
-            your first sign-in seed.
-          </p>
+          <p className="empty">A transaction belongs to an account, and this ledger has none.</p>
         ) : (
           <CreateTransactionForm
             accounts={accounts}

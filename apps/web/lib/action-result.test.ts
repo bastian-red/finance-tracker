@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { describeFailure, failed, ok, runAction } from './action-result';
-import { ApiError, ContractError } from './api';
+import { signupSchema } from '@fin/shared';
+import { describeFailure, failed, ok, refused, runAction } from './action-result';
+import { ApiError, ContractError, UnreachableError } from './api';
 
 /**
  * What a server action hands back to the form that called it.
@@ -17,7 +18,28 @@ import { ApiError, ContractError } from './api';
  * "Something went wrong" while the browser sits still.
  */
 
+describe('refused', () => {
+  it('gives each field its own reason', () => {
+    const parsed = signupSchema.safeParse({
+      name: '\u3164',
+      email: 'x',
+      password: 'long-enough-1',
+    });
+    expect(refused(parsed.error!)).toEqual({
+      ok: false,
+      error: 'Check the marked fields.',
+      fields: { name: 'Cannot be blank', email: 'Must be a valid email address' },
+    });
+  });
+});
+
 describe('describeFailure', () => {
+  it('says to wait when nothing answered', () => {
+    expect(describeFailure(new UnreachableError())).toBe(
+      'The server is not answering. Try again in a moment.',
+    );
+  });
+
   it('passes an ApiError message through, because the API wrote it for a person', () => {
     // A 400 from this API is a list of the fields that were wrong, and a 409
     // from the budgets endpoint names the months that overlap. Replacing either

@@ -68,10 +68,7 @@ export default async function ImportPage({
           </div>
 
           {accounts.length === 0 ? (
-            <p className="empty">
-              A statement belongs to an account, and there are none yet. Accounts are created with
-              your first sign-in seed; if this list is empty the account read failed.
-            </p>
+            <p className="empty">A statement belongs to an account, and this ledger has none.</p>
           ) : (
             <UploadForm accounts={accounts} />
           )}
@@ -87,6 +84,7 @@ export default async function ImportPage({
   const account = accounts.find((candidate) => candidate.id === preview.accountId);
   const ambiguities = formatAmbiguities(preview.format);
   const byCategory = categoryIndex(categories);
+  const done = preview.status === 'committed';
 
   return (
     <>
@@ -95,7 +93,8 @@ export default async function ImportPage({
           <h1>{preview.filename}</h1>
           <p>
             Read as {preview.counts.total} {preview.counts.total === 1 ? 'row' : 'rows'} for{' '}
-            {account?.name ?? 'an unknown account'}. Nothing has been written yet.
+            {account?.name ?? 'an unknown account'}.{' '}
+            {done ? 'It is already in the ledger.' : 'Nothing has been written yet.'}
           </p>
         </div>
         <Link className="btn btn-quiet" href="/import">
@@ -126,7 +125,7 @@ export default async function ImportPage({
         {ambiguities.length > 0 ? (
           <ul className="stack-tight">
             {ambiguities.map((note) => (
-              <li className="state state-approaching" key={note}>
+              <li className="state state-long state-approaching" key={note}>
                 <span aria-hidden="true" className="state-glyph">
                   &#9650;
                 </span>
@@ -152,12 +151,13 @@ export default async function ImportPage({
         <div className="card-head">
           <h2 id="rows-heading">Row by row</h2>
           <p>
-            Rows already in the ledger start ticked out. Untick one to import it anyway; two
-            identical coffees on the same afternoon are allowed to both be real.
+            Rows already in the ledger start unticked. Tick one to import it anyway; two identical
+            coffees on the same afternoon can both be real.
           </p>
         </div>
         <ImportTable
           importId={preview.importId}
+          alreadyCommitted={done}
           rows={preview.rows}
           categories={byCategory}
           format={format}

@@ -34,6 +34,14 @@ export class ApiError extends Error {
   }
 }
 
+/** Nothing answered at all. The status page shows it apart from a dependency being down. */
+export class UnreachableError extends Error {
+  constructor() {
+    super('The server is not answering. Try again in a moment.');
+    this.name = 'UnreachableError';
+  }
+}
+
 /**
  * A response that did not match its contract.
  *
@@ -64,7 +72,7 @@ function fieldErrors(body: unknown): string {
 }
 
 /** Extract the most useful message a failed response carries. */
-async function errorFrom(path: string, response: Response): Promise<ApiError> {
+async function errorFrom(response: Response): Promise<ApiError> {
   let message = response.statusText || `HTTP ${response.status}`;
   let body: unknown;
   try {
@@ -88,7 +96,7 @@ async function errorFrom(path: string, response: Response): Promise<ApiError> {
   } catch {
     // A non-JSON error body is not worth failing over; the status carries enough.
   }
-  return new ApiError(response.status, `${message} (${path})`, body);
+  return new ApiError(response.status, message, body);
 }
 
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
@@ -120,15 +128,21 @@ export async function apiRequest<T>(
   if (json !== undefined) requestHeaders['content-type'] = 'application/json';
   if (token) requestHeaders.authorization = `Bearer ${token}`;
 
-  const response = await fetch(`${apiBaseUrl()}${path}`, {
-    ...init,
-    headers: requestHeaders,
-    body: json !== undefined ? JSON.stringify(json) : raw,
-    // Authenticated data, every time. See the header comment.
-    cache: 'no-store',
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl()}${path}`, {
+      ...init,
+      headers: requestHeaders,
+      body: json !== undefined ? JSON.stringify(json) : raw,
+      // Authenticated data, every time. See the header comment.
+      cache: 'no-store',
+    });
+  } catch (error) {
+    console.error(`[api] ${path} could not be reached`, error);
+    throw new UnreachableError();
+  }
 
-  if (!response.ok) throw await errorFrom(path, response);
+  if (!response.ok) throw await errorFrom(response);
 
   if (schema === null || response.status === 204) return undefined as T;
 

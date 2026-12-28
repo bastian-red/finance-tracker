@@ -228,12 +228,12 @@ worth having.
 Five lanes, three of them free.
 
 ```bash
-pnpm test                    # gate: 911 unit tests in 55 files, no network, no DB
+pnpm test                    # gate: 958 unit tests in 57 files, no network, no DB
 pnpm env:contract            # the four-way env agreement, instant
 pnpm scan:invisible          # no character in source that a reviewer cannot see
 ./scripts/dev-smoke.sh       # boots the documented `pnpm dev` and asserts real content
 ./scripts/integration.sh     # real Postgres + real Redis
-./scripts/e2e.sh             # 140 Playwright tests, including axe over every route
+./scripts/e2e.sh             # 156 Playwright tests, including axe over every route
 ```
 
 There are no LLM evals here: this project has no AI feature to measure.
@@ -332,7 +332,7 @@ Every number below was produced by running the check named beside it, not by est
 | Env names read but never declared to turbo     | **0** of 29 read                       | `scripts/env-contract.mjs`               |
 | Signed-in routes that render from the database | **8** of 8                             | `scripts/dev-smoke.sh`                   |
 | Unit tests                                     | **911** in 55 files, under 3s          | `pnpm test`, on every commit             |
-| E2E tests                                      | **140**, Chromium and Firefox, 0 flaky | `./scripts/e2e.sh`                       |
+| E2E tests                                      | **156**, Chromium and Firefox, 0 flaky | `./scripts/e2e.sh`                       |
 | Identity drift across the portfolio            | no shared canvas, accent or typeface   | `identity-distinct.mjs` (local, 4 repos) |
 
 ## Architecture

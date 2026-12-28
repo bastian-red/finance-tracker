@@ -9,6 +9,7 @@ import {
   isExclusionViolation,
   isForeignKeyViolation,
   isNotFound,
+  isUnavailable,
   isUniqueViolation,
   isUnstorableText,
   prismaOptions,
@@ -166,5 +167,32 @@ describe('prismaOptions', () => {
 
   it('refuses to start without a URL', () => {
     expect(() => prismaOptions('')).toThrow(/DATABASE_URL/);
+  });
+});
+
+describe('isUnavailable', () => {
+  const adapter = (cause: object) => ({
+    code: 'P2010',
+    message: 'x',
+    meta: { driverAdapterError: { cause } },
+  });
+
+  it.each([
+    adapter({ kind: 'DatabaseNotReachable' }),
+    adapter({ kind: 'ConnectionClosed' }),
+    adapter({ originalCode: '57P01', originalMessage: 'terminating connection' }),
+    new Error('Connection terminated unexpectedly'),
+    Object.assign(new Error('connect'), { code: 'ECONNREFUSED' }),
+  ])('knows that Postgres is away: %o', (error) => {
+    expect(isUnavailable(error)).toBe(true);
+  });
+
+  it.each([
+    adapter({ originalCode: '23505', originalMessage: 'dup' }),
+    new Error('boom'),
+    null,
+    {},
+  ])('leaves %o alone', (error) => {
+    expect(isUnavailable(error)).toBe(false);
   });
 });

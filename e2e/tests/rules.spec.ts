@@ -29,6 +29,11 @@ test.describe('rules', () => {
 
   test('the tester shows what the engine actually compares against', async ({ signedIn: page }) => {
     await page.goto('/rules');
+    // Nothing typed yet is not a mistake.
+    await expect(
+      page.getByText('Type a pattern to see what it would catch.').first(),
+    ).toBeVisible();
+    await expect(page.getByText('Type something to match on.')).toHaveCount(0);
 
     const pattern = page.getByLabel('Pattern').first();
     await pattern.fill('mercadona');

@@ -71,6 +71,10 @@ test.describe('importing a statement', () => {
     });
 
     await test.step('the rows are in the ledger', async () => {
+      // Opened again, the upload says it is finished and offers no second import.
+      await page.reload();
+      await expect(page.getByText(/It is already in the ledger\./)).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Import \d+/ })).toHaveCount(0);
       await page.getByRole('link', { name: 'See them in the ledger' }).click();
       await expect(page).toHaveURL(/\/transactions/);
       await expect(page.getByRole('cell', { name: /MERCADONA/ }).first()).toBeVisible();
@@ -128,6 +132,11 @@ test.describe('importing a statement', () => {
       // nothing. Pre-ticking duplicates is this form's job: the API applies
       // `skipLines` exactly as sent and deliberately does not filter them itself.
       await expect(page.getByRole('button', { name: /^Import 0 transactions$/ })).toBeDisabled();
+
+      // Ticking them back is allowed, and the page says what it would do.
+      await page.getByRole('button', { name: /^Tick all/ }).click();
+      await expect(page.getByText(/already in the ledger$/)).toBeVisible();
+      await page.getByRole('button', { name: 'Untick all' }).click();
 
       await page.getByRole('button', { name: 'Discard this upload' }).click();
       await expect(page).toHaveURL(/\/import$/);

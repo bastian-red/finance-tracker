@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition, type FormEvent, type JSX } from 'react';
 import { Notice } from '../../../components/notice';
 import type { ActionResult } from '../../../lib/action-result';
+import { majorFromAmountMinor, typedAmountMinor } from '../../../lib/form-fields';
 import { money, type MoneyFormat } from '../../../lib/format';
 import {
   createTransactionAction,
@@ -64,13 +65,6 @@ function useSubmit(): {
   };
 }
 
-/** Minor units back to the major-unit text the form edits. Never divides in float. */
-function majorOf(amountMinor: number): string {
-  const negative = amountMinor < 0;
-  const digits = String(Math.abs(amountMinor)).padStart(3, '0');
-  return `${negative ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
-}
-
 /**
  * What was typed, as a sentence.
  *
@@ -78,13 +72,13 @@ function majorOf(amountMinor: number): string {
  * *direction*, which is the half a minus sign at 13px communicates worst.
  */
 function amountSentence(raw: string, format: MoneyFormat): string {
-  const value = Number.parseFloat(raw.trim().replace(',', '.'));
-  if (!Number.isFinite(value) || value === 0) {
+  const value = typedAmountMinor(raw, format.currency);
+  if (value === null || value === 0) {
     return 'Negative is money out, positive is money in.';
   }
   // Display only. The action converts by string surgery; nothing computed here
   // is ever sent anywhere.
-  const shown = money(Math.round(Math.abs(value) * 100), format, 'never');
+  const shown = money(Math.abs(value), format, 'never');
   return value < 0 ? `That is ${shown} going out.` : `That is ${shown} coming in.`;
 }
 
@@ -106,7 +100,7 @@ function TransactionFields({
   defaultDay?: string;
 }): JSX.Element {
   const [amount, setAmount] = useState(
-    transaction === undefined ? '' : majorOf(transaction.amountMinor),
+    transaction === undefined ? '' : majorFromAmountMinor(transaction.amountMinor, format.currency),
   );
 
   return (
@@ -313,7 +307,7 @@ export function EditTransactionForm({
           Edit<span className="visually-hidden"> {transaction.description}</span>
         </summary>
 
-        <div className="stack">
+        <div className="stack row-editor">
           {open ? (
             <TransactionFields
               idPrefix={`transaction-${transaction.id}`}

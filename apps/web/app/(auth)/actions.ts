@@ -1,12 +1,12 @@
 'use server';
 
 import { signupSchema } from '@fin/shared';
-import { AuthError } from 'next-auth';
+import { AuthError, CredentialsSignin } from 'next-auth';
 import { signIn } from '../../auth';
 import { apiRequest } from '../../lib/api';
 import { defaultCurrency, defaultLocale } from '../../lib/config';
 import { endpoints } from '../../lib/endpoints';
-import { describeFailure, failed, type ActionResult } from '../../lib/action-result';
+import { describeFailure, failed, refused, type ActionResult } from '../../lib/action-result';
 import { text } from '../../lib/form-fields';
 
 /**
@@ -28,6 +28,12 @@ import { text } from '../../lib/form-fields';
 /** Where a successful sign-in lands. The dashboard is the only useful answer. */
 const AFTER_SIGN_IN = '/';
 
+/** The password was never compared, so "do not match" would send people to reset it. */
+const NOT_CHECKED: Record<string, string> = {
+  too_many: 'Too many attempts. Wait a minute and try again.',
+  unavailable: 'The server is not answering. Try again in a moment.',
+};
+
 export async function signInAction(form: FormData): Promise<ActionResult> {
   const email = text(form, 'email');
   const password = text(form, 'password');
@@ -42,6 +48,9 @@ export async function signInAction(form: FormData): Promise<ActionResult> {
     // it the redirect would fire from inside the try and be caught here.
     await signIn('credentials', { email, password, redirect: false });
   } catch (error) {
+    if (error instanceof CredentialsSignin && error.code in NOT_CHECKED) {
+      return failed(NOT_CHECKED[error.code]!);
+    }
     if (error instanceof AuthError) {
       // Deliberately the same sentence for "no such account" and "wrong
       // password". Telling an anonymous visitor which of the two it was turns
@@ -83,14 +92,7 @@ export async function signUpAction(form: FormData): Promise<ActionResult> {
     timeZone: text(form, 'timeZone') || 'UTC',
   });
 
-  if (!parsed.success) {
-    const first = parsed.error.issues[0];
-    return failed(
-      first
-        ? `${String(first.path[0] ?? 'That')}: ${first.message}`
-        : 'Check the form and try again.',
-    );
-  }
+  if (!parsed.success) return refused(parsed.error);
 
   try {
     await apiRequest(endpoints.signup, null, { method: 'POST', json: parsed.data });

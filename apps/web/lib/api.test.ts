@@ -23,10 +23,10 @@ describe('a request the API refuses', () => {
     });
   });
 
-  it('keeps the sentence and the path when no field is named', async () => {
+  it('keeps the sentence, without the address, when no field is named', async () => {
     answer(409, { statusCode: 409, message: 'That name is taken.' });
     await expect(apiRequest('/categories', null)).rejects.toMatchObject({
-      message: 'That name is taken. (/categories)',
+      message: 'That name is taken.',
     });
   });
 });

@@ -100,6 +100,34 @@ test.describe('the ledger', () => {
     await expect(savedNote(restore)).toHaveText('Saved.');
   });
 
+  test('a category change that fails says so where the reader is looking', async ({
+    signedIn: page,
+  }) => {
+    await page.goto('/transactions');
+    const select = page.getByLabel(/^Category for /).first();
+    const before = await select.inputValue();
+    // A category this ledger does not have: deleted in another tab, for example.
+    await select.evaluate((element: HTMLSelectElement) => {
+      const gone = Array.from(element.options).find(
+        (option) => !option.selected && option.value !== '',
+      )!;
+      gone.value = 'gone';
+      gone.textContent = 'Deleted elsewhere';
+    });
+    await select.selectOption('Deleted elsewhere');
+
+    await expect(savedNote(select)).toHaveText(/\S/);
+    await expect(savedNote(select)).toHaveClass('field-error');
+    await expect(select).toHaveValue(before);
+  });
+
+  test('a report leads to the transactions of its own month', async ({ signedIn: page }) => {
+    await page.goto('/reports?month=2026-02');
+    await page.getByRole('link', { name: 'Transactions of this month' }).click();
+    await expect(page.getByLabel('Booked from')).toHaveValue('2026-02-01');
+    await expect(page.getByLabel('Booked to')).toHaveValue('2026-02-28');
+  });
+
   test('editing the notes keeps a category that a rule set', async ({ signedIn: page }) => {
     const byRule = '(category set by a rule)';
 

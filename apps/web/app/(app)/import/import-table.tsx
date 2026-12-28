@@ -39,18 +39,21 @@ import { commitImportAction, discardImportAction } from './actions';
  */
 export function ImportTable({
   importId,
+  alreadyCommitted,
   rows,
   categories,
   format,
 }: {
   importId: string;
+  /** Opened again after it was saved: there is nothing left to choose. */
+  alreadyCommitted: boolean;
   rows: readonly ImportPreviewRow[];
   categories: Map<string, Category>;
   format: MoneyFormat;
 }): JSX.Element {
   const router = useRouter();
   const [result, setResult] = useState<ActionResult | null>(null);
-  const [committed, setCommitted] = useState(false);
+  const [committed, setCommitted] = useState(alreadyCommitted);
   const [pending, startTransition] = useTransition();
 
   // The initial tick state: duplicates out, everything readable in. Errors are
@@ -61,6 +64,7 @@ export function ImportTable({
 
   const importable = useMemo(() => rows.filter((row) => row.status !== 'error'), [rows]);
   const willImport = importable.filter((row) => !skipped.has(row.lineNumber));
+  const repeated = willImport.filter((row) => row.status === 'duplicate').length;
   const netMinor = willImport.reduce((total, row) => total + (row.amountMinor ?? 0), 0);
 
   function toggle(lineNumber: number): void {
@@ -114,14 +118,19 @@ export function ImportTable({
         <>
           <div className="row">
             <button className="btn btn-quiet" type="button" onClick={() => setAll(false)}>
-              Import all {importable.length}
+              Tick all {importable.length}
             </button>
             <button className="btn btn-quiet" type="button" onClick={() => setAll(true)}>
-              Skip all
+              Untick all
             </button>
             <span role="status">
-              {willImport.length} of {importable.length} selected, net{' '}
+              {willImport.length} of {importable.length} ticked, net{' '}
               <span className="num">{money(netMinor, format, 'always')}</span>
+              {repeated > 0 ? (
+                <strong>
+                  . {repeated} {repeated === 1 ? 'is' : 'are'} already in the ledger
+                </strong>
+              ) : null}
             </span>
           </div>
 

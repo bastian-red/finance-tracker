@@ -68,6 +68,26 @@ export const currencySchema = z
 
 export const idSchema = z.string().min(1);
 
+/**
+ * A character somebody can see. The rest is spaces of any width, control characters and
+ * the ones that draw nothing, such as U+200B, U+3164 and the blank Braille pattern U+2800.
+ */
+const VISIBLE = /[^\s\p{Cc}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u;
+
+/** Would this text look empty on the page? The one rule for every name typed. */
+export const isBlank = (text: string): boolean => !VISIBLE.test(text);
+
+/**
+ * Text somebody types to name a thing. Only for requests: a row stored before this rule
+ * still loads, and an account that has such a name can still sign in.
+ */
+const typedText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine((text) => !isBlank(text), 'Cannot be blank');
+
 // --- Auth ------------------------------------------------------------------
 
 export const credentialsSchema = z.object({
@@ -79,7 +99,7 @@ export const credentialsSchema = z.object({
 });
 
 export const signupSchema = credentialsSchema.extend({
-  name: z.string().min(1).max(120),
+  name: typedText(120),
   locale: z.string().min(2).max(35).optional(),
   timeZone: z.string().min(1).max(64).optional(),
   currency: currencySchema.optional(),
@@ -108,7 +128,7 @@ export const accountSchema = z.object({
 });
 
 export const createAccountSchema = z.object({
-  name: z.string().min(1).max(80),
+  name: typedText(80),
   kind: accountKindSchema,
   currency: currencySchema.optional(),
   openingBalanceMinor: amountMinorSchema.optional(),
@@ -125,7 +145,10 @@ export const categorySchema = z.object({
   colorSlot: z.number().int().min(0),
 });
 
-export const createCategorySchema = categorySchema.omit({ id: true }).partial({ colorSlot: true });
+export const createCategorySchema = categorySchema
+  .omit({ id: true })
+  .extend({ name: typedText(60) })
+  .partial({ colorSlot: true });
 
 // --- Rules -----------------------------------------------------------------
 
@@ -193,7 +216,7 @@ export const createTransactionSchema = z.object({
   accountId: idSchema,
   bookedOn: dayInputSchema,
   amountMinor: amountMinorSchema,
-  description: z.string().min(1).max(300),
+  description: typedText(300),
   categoryId: idSchema.nullable().optional(),
   notes: z.string().max(1000).nullable().optional(),
 });

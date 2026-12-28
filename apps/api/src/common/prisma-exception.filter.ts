@@ -20,6 +20,7 @@ import {
   isForeignKeyViolation,
   isNotFound,
   isUniqueViolation,
+  isUnavailable,
   isUnstorableText,
   TRANSACTION_EXTERNAL_ID_UNIQUE,
 } from '@fin/db';
@@ -113,6 +114,12 @@ const RULES: readonly {
 
 /** The status a violation deserves when no named rule above claims it. */
 function fallbackFor(error: unknown): { status: HttpStatus; message: string } | null {
+  if (isUnavailable(error)) {
+    return {
+      status: HttpStatus.SERVICE_UNAVAILABLE,
+      message: 'The server cannot reach its database right now. Try again in a moment.',
+    };
+  }
   if (isNotFound(error)) {
     return { status: HttpStatus.NOT_FOUND, message: 'Not found' };
   }

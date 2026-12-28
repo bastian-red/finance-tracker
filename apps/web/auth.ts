@@ -1,8 +1,16 @@
 import { credentialsSchema, sessionUserSchema, type SessionUser } from '@fin/shared';
-import NextAuth from 'next-auth';
+import NextAuth, { CredentialsSignin } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { ApiError, apiRequest } from './lib/api';
 import { endpoints } from './lib/endpoints';
+
+/** Not a wrong password. The form reads `code`, and tells the person to wait instead. */
+class SignInUnavailable extends CredentialsSignin {
+  constructor(tooMany: boolean) {
+    super();
+    this.code = tooMany ? 'too_many' : 'unavailable';
+  }
+}
 
 /**
  * The session, and the one place a password is ever handled.
@@ -48,6 +56,7 @@ async function verifyCredentials(raw: unknown): Promise<SessionUser | null> {
     // symptom in the browser is identical either way.
     if (!(error instanceof ApiError) || error.status !== 401) {
       console.error('[auth] sign-in could not be completed:', error);
+      throw new SignInUnavailable(error instanceof ApiError && error.status === 429);
     }
     return null;
   }

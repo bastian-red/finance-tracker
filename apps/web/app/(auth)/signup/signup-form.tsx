@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition, type FormEvent, type JSX } from 'react';
+import { useEffect, useRef, useState, useTransition, type FormEvent, type JSX } from 'react';
+import { Field } from '../../../components/field';
 import { Notice } from '../../../components/notice';
 import type { ActionResult } from '../../../lib/action-result';
 import { signUpAction } from '../actions';
@@ -24,6 +25,13 @@ export function SignupForm(): JSX.Element {
   const router = useRouter();
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  const fields = result && !result.ok ? result.fields : undefined;
+
+  // To the first field that was refused, whose reason a screen reader then reads.
+  useEffect(() => {
+    formRef.current?.querySelector<HTMLInputElement>('[aria-invalid]')?.focus();
+  }, [result]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -42,38 +50,40 @@ export function SignupForm(): JSX.Element {
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit}>
-      <Notice result={result} />
+    <form ref={formRef} className="stack" onSubmit={onSubmit} noValidate>
+      {fields === undefined && <Notice result={result} />}
 
-      <div className="field">
-        <label htmlFor="name">Name</label>
-        <input id="name" name="name" type="text" autoComplete="name" required maxLength={120} />
-      </div>
-
-      <div className="field">
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="username" required />
-      </div>
-
-      <div className="field">
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={10}
-          aria-describedby="password-hint"
-        />
-        {/* Length only, and said out loud. A composition rule ("one symbol, one
-            digit") measurably pushes people toward `Password1!`; NIST 800-63B has
-            recommended against them since 2017, and the contract enforces length
-            alone for the same reason. */}
-        <p className="field-hint" id="password-hint">
-          At least 10 characters. Length is the only rule.
-        </p>
-      </div>
+      <Field
+        label="Name"
+        name="name"
+        type="text"
+        autoComplete="name"
+        required
+        maxLength={120}
+        error={fields?.name}
+      />
+      <Field
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="username"
+        required
+        error={fields?.email}
+      />
+      {/* Length only, and said out loud. A composition rule ("one symbol, one
+          digit") measurably pushes people toward `Password1!`; NIST 800-63B has
+          recommended against them since 2017, and the contract enforces length
+          alone for the same reason. */}
+      <Field
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        required
+        minLength={10}
+        hint="At least 10 characters. Length is the only rule."
+        error={fields?.password}
+      />
 
       <button className="btn btn-primary" type="submit" disabled={pending}>
         {pending ? 'Creating your ledger...' : 'Create account'}

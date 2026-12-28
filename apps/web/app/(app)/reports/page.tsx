@@ -1,5 +1,12 @@
 import type { JSX } from 'react';
-import { currentMonth, formatMonth, month as parseMonth, monthInputSchema } from '@fin/shared';
+import {
+  firstDayOfMonth,
+  lastDayOfMonth,
+  currentMonth,
+  formatMonth,
+  month as parseMonth,
+  monthInputSchema,
+} from '@fin/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BudgetMeter } from '../../../components/budget-meter';
@@ -68,7 +75,8 @@ export default async function ReportsPage({
   // the value in the picker and the month in the report can never drift apart.
   const report = await fetchMonthlyReport({ month, trailing });
 
-  const monthLabel = formatMonth(parseMonth(report.month), user.locale);
+  const reported = parseMonth(report.month);
+  const monthLabel = formatMonth(reported, user.locale);
   const points = trendSeries(report.trend, user.locale);
   const bars = sortedCategoryBars(report.byCategory);
   const budgets = report.budgets.filter((status) => status.month === report.month);
@@ -90,8 +98,11 @@ export default async function ReportsPage({
               : 'These totals were just computed.'}
           </p>
         </div>
-        <Link className="btn" href={`/transactions?from=${report.month}-01`}>
-          Open the ledger
+        <Link
+          className="btn"
+          href={`/transactions?from=${firstDayOfMonth(reported)}&to=${lastDayOfMonth(reported)}`}
+        >
+          Transactions of this month
         </Link>
       </div>
 

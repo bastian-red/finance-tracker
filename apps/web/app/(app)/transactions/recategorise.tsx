@@ -35,6 +35,7 @@ export function Recategorise({
   const router = useRouter();
   const [value, setValue] = useState(selected);
   const [status, setStatus] = useState('');
+  const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function onChange(event: ChangeEvent<HTMLSelectElement>): void {
@@ -42,6 +43,7 @@ export function Recategorise({
     const previous = value;
     setValue(next);
     setStatus('');
+    setFailed(false);
     startTransition(async () => {
       const result = await recategoriseAction(transactionId, next);
       if (result.ok) {
@@ -53,6 +55,7 @@ export function Recategorise({
         return;
       }
       setValue(previous);
+      setFailed(true);
       setStatus(result.error);
     });
   }
@@ -72,7 +75,9 @@ export function Recategorise({
       </select>
       {/* Polite, not assertive: this is the result of something the user just
           did on purpose, so it should wait its turn rather than interrupt. */}
-      <span className="visually-hidden" role="status">
+      {/* A success is already on the screen, in the select. A failure put the old value
+          back, and without words that looks like the page ignoring the reader. */}
+      <span className={failed ? 'field-error' : 'visually-hidden'} role="status">
         {status}
       </span>
     </span>

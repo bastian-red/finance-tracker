@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { amountMinorFromMajor, checked, optionalText, text } from './form-fields';
+import {
+  amountMinorFromMajor,
+  checked,
+  majorFromAmountMinor,
+  optionalText,
+  text,
+  typedAmountMinor,
+} from './form-fields';
 
 /**
  * Reading a `FormData` without lying to the type system, and the one conversion
@@ -15,6 +22,24 @@ import { amountMinorFromMajor, checked, optionalText, text } from './form-fields
  * grow a file input then hands `"[object File]"` to a zod schema. The import
  * screen has one.
  */
+
+describe('an amount going back into its field', () => {
+  it.each([
+    [-5240, 'EUR', '-52.40'],
+    [5, 'EUR', '0.05'],
+    // No decimals in these two, so "5000.00" would be refused by the same form.
+    [5000, 'JPY', '5000'],
+    [-12990, 'CLP', '-12990'],
+  ])('%i in %s is %s, and reads back the same', (amount, currency, shown) => {
+    expect(majorFromAmountMinor(amount, currency)).toBe(shown);
+    expect(typedAmountMinor(shown, currency)).toBe(amount);
+  });
+
+  it('is nothing while it is not a number yet', () => {
+    expect(typedAmountMinor('-', 'EUR')).toBeNull();
+    expect(typedAmountMinor('1,5', 'EUR')).toBe(150);
+  });
+});
 
 function form(entries: Record<string, string | File>): FormData {
   const data = new FormData();

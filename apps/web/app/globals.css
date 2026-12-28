@@ -75,7 +75,8 @@
   --focus-w: 2px;
   --focus-offset: 2px;
 
-  --measure: 68ch;
+  /* `ch` is the width of a zero, wider than most letters: 56ch holds about 75. */
+  --measure: 56ch;
 
   /* Corner radius. 6px: soft enough that a page of cards does not read as a
      spreadsheet, tight enough that a 24px-tall table chip still looks square. */
@@ -221,6 +222,10 @@ h3 {
   font-size: var(--t-md);
 }
 
+p {
+  text-wrap: pretty;
+}
+
 a {
   color: var(--accent);
   text-underline-offset: 3px;
@@ -321,6 +326,14 @@ code {
   gap: var(--s-4);
 }
 
+/* Lists of cards. The browser's own indent took 40px from a phone. */
+ol.stack,
+ul.stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .stack-tight {
   display: flex;
   flex-direction: column;
@@ -342,7 +355,8 @@ code {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  /* `min()`, because a card on a phone is narrower than 320px. */
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: var(--s-4);
 }
 
@@ -567,6 +581,10 @@ tbody tr:hover {
   white-space: nowrap;
 }
 
+.state-long {
+  white-space: normal;
+}
+
 .state-glyph {
   font-family: var(--ff-mono);
   font-size: var(--t-sm);
@@ -661,6 +679,20 @@ tbody tr:hover {
   color: var(--text);
 }
 
+.field-error {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--exceeded);
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.tester-title {
+  font-weight: 600;
+}
+
 .field-hint {
   font-size: var(--t-xs);
   color: var(--muted);
@@ -695,6 +727,10 @@ input.num,
 td .num {
   font-family: var(--ff-mono);
   font-variant-numeric: tabular-nums;
+}
+
+input[aria-invalid] {
+  border-color: var(--exceeded);
 }
 
 ::placeholder {
@@ -924,8 +960,16 @@ details.data-table[open] > summary {
   gap: var(--s-2);
 }
 
+/* A form inside a table cell. Never wider than the screen, so on a phone the whole of it
+   can be read without dragging the table back and forth. */
+.row-editor {
+  width: min(28rem, calc(100vw - 6rem));
+  padding-top: var(--s-3);
+  white-space: normal;
+}
+
 .import-row-skipped td {
-  opacity: 0.55;
+  color: var(--muted);
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
@@ -945,6 +989,38 @@ details.data-table[open] > summary {
 /* ==========================================================================
    Reduced motion
    ========================================================================== */
+
+/* A finger needs more room than a pointer, and 16px is where a phone stops zooming into
+   a field that takes the focus. */
+@media (pointer: coarse) {
+  .btn,
+  .btn-quiet,
+  .nav-link,
+  summary,
+  input:not([type='checkbox']),
+  select {
+    min-height: 44px;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  summary {
+    padding-block: var(--s-3);
+  }
+
+  input:not([type='checkbox']),
+  select {
+    font-size: 16px;
+  }
+
+  input[type='checkbox'] {
+    width: 24px;
+    height: 24px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -86,6 +86,7 @@ describe('reading an import', () => {
 
     const reads = await Promise.all([read(importId), read(importId)]);
     expect(reads.map((response) => response.status)).toEqual([200, 200]);
+    expect((reads[0]!.body as { status: string }).status).toBe('committed');
 
     const stored = await harness.prisma.import.findUniqueOrThrow({ where: { id: importId } });
     expect(stored.status).toBe('committed');

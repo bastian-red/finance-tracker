@@ -112,11 +112,17 @@ export function CreateCategoryForm({
   defaultColorSlot: number;
 }): JSX.Element {
   const { result, pending, run } = useSubmit();
+  // Remounts the fields after a save, so the next category starts from an empty form.
+  const [formKey, setFormKey] = useState(0);
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    run(() => createCategoryAction(form));
+    run(async () => {
+      const outcome = await createCategoryAction(form);
+      if (outcome.ok) setFormKey((key) => key + 1);
+      return outcome;
+    });
   }
 
   return (
@@ -124,6 +130,7 @@ export function CreateCategoryForm({
       <Notice result={result} />
 
       <CategoryFields
+        key={`${formKey}-${defaultColorSlot}`}
         idPrefix="new-category"
         defaultName=""
         defaultKind="expense"

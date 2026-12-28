@@ -1,3 +1,5 @@
+import { exponentOf, minor, toDecimalString } from '@fin/shared';
+
 /**
  * Reading a `FormData` without lying to the type system.
  *
@@ -50,6 +52,17 @@ export function amountMinorFromMajor(raw: string, exponent = 2): number | null {
   // of value that is equal to zero everywhere except in the one assertion that
   // eventually notices, and it costs one comparison to never have it.
   return negative && value !== 0 ? -value : value;
+}
+
+/** The other way: minor units as the plain decimal an amount field takes. 5000 yen is `5000`. */
+export function majorFromAmountMinor(amountMinor: number, currency: string): string {
+  return toDecimalString(minor(amountMinor), exponentOf(currency));
+}
+
+/** What an amount being typed is worth so far, or null while it is not a number yet. */
+export function typedAmountMinor(raw: string, currency: string): number | null {
+  const value = Number.parseFloat(raw.trim().replace(',', '.'));
+  return Number.isFinite(value) ? Math.round(value * 10 ** exponentOf(currency)) : null;
 }
 
 /** A checkbox. Present at all means checked; HTML omits an unchecked box entirely. */
