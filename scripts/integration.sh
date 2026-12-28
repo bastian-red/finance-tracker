@@ -56,6 +56,7 @@ export BUDGET_ALERT_THRESHOLD="${BUDGET_ALERT_THRESHOLD:-0.8}"
 # weakening them so a test can pass.
 export RATE_LIMIT_GLOBAL=100000
 export RATE_LIMIT_AUTH=100000
+export RATE_LIMIT_ACCOUNT=100000
 export RATE_LIMIT_IMPORT=100000
 
 # The importer writes the original bytes of every upload so a failed import can

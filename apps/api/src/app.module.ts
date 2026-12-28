@@ -8,7 +8,7 @@
  * that forgets `@Public()` is closed; a route that forgets `@UseGuards()` would
  * be open, which is the failure mode that matters.
  *
- * **`ResilientThrottlerGuard`.** Registered after the auth guard in this array,
+ * **`CallerThrottlerGuard`.** Registered after the auth guard in this array,
  * which is the order Nest applies them: an unauthenticated flood is rejected by
  * the cheaper check first, and the rate-limit counters are then keyed by requests
  * that at least carried a valid token.
@@ -24,7 +24,6 @@
  * budget cannot be right for all three. See `common/rate-limit.ts` for how a
  * controller opts into exactly one of them.
  */
-import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -34,13 +33,9 @@ import { AuthModule } from './auth/auth.module';
 import { BudgetsModule } from './budgets/budgets.module';
 import { CategoriesModule } from './categories/categories.module';
 import { PrismaExceptionFilter } from './common/prisma-exception.filter';
-import {
-  RATE_BUCKET_AUTH,
-  RATE_BUCKET_GLOBAL,
-  RATE_BUCKET_IMPORT,
-  ResilientThrottlerGuard,
-} from './common/rate-limit';
+import { CallerThrottlerGuard } from './common/rate-limit';
 import { ServiceTokenGuard } from './common/service-token.guard';
+import { throttlerOptions } from './common/throttle';
 import { API_CONFIG, ConfigModule } from './config/config.module';
 import type { ApiConfig } from './config/config';
 import { HealthModule } from './health/health.module';
@@ -52,9 +47,6 @@ import { ReportsModule } from './reports/reports.module';
 import { RulesModule } from './rules/rules.module';
 import { TransactionsModule } from './transactions/transactions.module';
 
-/** Every bucket counts over one minute. The three numbers differ, the window does not. */
-const RATE_WINDOW_MS = 60_000;
-
 @Module({
   imports: [
     ConfigModule,
@@ -62,14 +54,8 @@ const RATE_WINDOW_MS = 60_000;
     RedisModule,
     ThrottlerModule.forRootAsync({
       inject: [API_CONFIG, RedisService],
-      useFactory: (config: ApiConfig, redis: RedisService) => ({
-        throttlers: [
-          { name: RATE_BUCKET_GLOBAL, ttl: RATE_WINDOW_MS, limit: config.rateLimits.global },
-          { name: RATE_BUCKET_AUTH, ttl: RATE_WINDOW_MS, limit: config.rateLimits.auth },
-          { name: RATE_BUCKET_IMPORT, ttl: RATE_WINDOW_MS, limit: config.rateLimits.import },
-        ],
-        storage: new ThrottlerStorageRedisService(redis.client),
-      }),
+      useFactory: (config: ApiConfig, redis: RedisService) =>
+        throttlerOptions(config.rateLimits, redis.client),
     }),
 
     HealthModule,
@@ -85,7 +71,7 @@ const RATE_WINDOW_MS = 60_000;
   ],
   providers: [
     { provide: APP_GUARD, useClass: ServiceTokenGuard },
-    { provide: APP_GUARD, useClass: ResilientThrottlerGuard },
+    { provide: APP_GUARD, useClass: CallerThrottlerGuard },
     { provide: APP_FILTER, useClass: PrismaExceptionFilter },
   ],
 })

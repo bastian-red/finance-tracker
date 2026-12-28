@@ -1,6 +1,5 @@
 /**
- * Three rate-limit buckets, and the guard that refuses to take the API down with
- * the limiter.
+ * Three rate-limit buckets, and the guard that decides whose budget a request spends.
  *
  * `RATE_LIMIT_GLOBAL`, `RATE_LIMIT_AUTH` and `RATE_LIMIT_IMPORT` are three
  * different budgets because the requests cost three different amounts. An
@@ -17,18 +16,21 @@
  * this route in" is one word at the top of the controller instead of a set
  * difference the reader has to compute.
  */
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   InjectThrottlerOptions,
   InjectThrottlerStorage,
   SkipThrottle,
-  ThrottlerException,
   ThrottlerGuard,
   type ThrottlerModuleOptions,
-  type ThrottlerRequest,
   type ThrottlerStorage,
 } from '@nestjs/throttler';
+import { CLIENT_ADDRESS_HEADER, verifyClientAddress } from '@fin/shared/server';
+import type { Request } from 'express';
+import type { ApiConfig } from '../config/config';
+import { API_CONFIG } from '../config/config.module';
+import { REQUEST_USER, type TokenUser } from './service-token.guard';
 
 export const RATE_BUCKET_GLOBAL = 'global';
 export const RATE_BUCKET_AUTH = 'auth';
@@ -61,19 +63,14 @@ export const NoRate = (): MethodDecorator & ClassDecorator =>
   });
 
 /**
- * The throttler, failing open when its storage is unreachable.
+ * Decides who a request is counted as.
  *
- * The counters live in Redis. Without this subclass, a Redis outage makes
- * `increment` reject, the guard propagates it, and **every route in the API**
- * answers 500, including the report route that is explicitly built to survive
- * exactly this. The limiter would become the single point of failure it exists to
- * protect against.
+ * Every request reaches this API from the web server, so the address of the connection is
+ * the same for everybody and would make one budget of them all. A signed-in person counts as
+ * themselves; an anonymous visitor by the address the web server signed; and anybody who
+ * calls the API directly by the address they call from.
  *
- * So a storage failure allows the request and logs it. That is the standard
- * trade: for the duration of the outage the API is unmetered, which is a risk;
- * fail-closed would mean the API is *down*, which is a certainty. A
- * `ThrottlerException` is a real verdict rather than a transport failure and is
- * re-thrown untouched.
+ * What happens while Redis is away is in `throttle.ts`: the counts move into this process.
  *
  * The constructor is spelled out with explicit injection tokens on purpose. The
  * test lane transpiles with esbuild, which implements `experimentalDecorators`
@@ -82,28 +79,26 @@ export const NoRate = (): MethodDecorator & ClassDecorator =>
  * at boot. Every constructor in this API is written this way.
  */
 @Injectable()
-export class ResilientThrottlerGuard extends ThrottlerGuard {
-  private readonly failOpenLogger = new Logger(ResilientThrottlerGuard.name);
-
+export class CallerThrottlerGuard extends ThrottlerGuard {
   constructor(
     @InjectThrottlerOptions() options: ThrottlerModuleOptions,
     @InjectThrottlerStorage() storageService: ThrottlerStorage,
     @Inject(Reflector) reflector: Reflector,
+    @Inject(API_CONFIG) private readonly config: Pick<ApiConfig, 'authSecret'>,
   ) {
     super(options, storageService, reflector);
   }
 
-  protected override async handleRequest(requestProps: ThrottlerRequest): Promise<boolean> {
-    try {
-      return await super.handleRequest(requestProps);
-    } catch (error) {
-      if (error instanceof ThrottlerException) throw error;
-      this.failOpenLogger.warn(
-        `Rate-limit storage is unavailable, allowing the request: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-      return true;
-    }
+  /** `ServiceTokenGuard` runs first, so a user on the request is one whose token verified. */
+  protected override getTracker(
+    request: Request & { [REQUEST_USER]?: TokenUser },
+  ): Promise<string> {
+    const user = request[REQUEST_USER];
+    if (user) return Promise.resolve(`user:${user.id}`);
+    const vouched = verifyClientAddress(
+      request.headers[CLIENT_ADDRESS_HEADER],
+      this.config.authSecret,
+    );
+    return super.getTracker(vouched ? { ip: vouched } : request);
   }
 }

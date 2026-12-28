@@ -44,9 +44,11 @@ export interface SmtpConfig {
 }
 
 export interface RateLimitConfig {
-  /** Requests per minute, per client address. */
+  /** Requests per minute, per caller. */
   global: number;
   auth: number;
+  /** Sign-ins to one account, from anywhere, per fifteen minutes. */
+  account: number;
   import: number;
 }
 
@@ -194,7 +196,8 @@ const schema = z.object({
   MAIL_FROM: text(1, 320, 'alerts@finance.local'),
 
   RATE_LIMIT_GLOBAL: integer(1, 100_000, 120),
-  RATE_LIMIT_AUTH: integer(1, 100_000, 5),
+  RATE_LIMIT_AUTH: integer(1, 100_000, 10),
+  RATE_LIMIT_ACCOUNT: integer(1, 100_000, 20),
   RATE_LIMIT_IMPORT: integer(1, 100_000, 10),
 });
 
@@ -226,6 +229,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     MAIL_FROM: env.MAIL_FROM,
     RATE_LIMIT_GLOBAL: env.RATE_LIMIT_GLOBAL,
     RATE_LIMIT_AUTH: env.RATE_LIMIT_AUTH,
+    RATE_LIMIT_ACCOUNT: env.RATE_LIMIT_ACCOUNT,
     RATE_LIMIT_IMPORT: env.RATE_LIMIT_IMPORT,
   };
 
@@ -278,6 +282,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     rateLimits: {
       global: values.RATE_LIMIT_GLOBAL,
       auth: values.RATE_LIMIT_AUTH,
+      account: values.RATE_LIMIT_ACCOUNT,
       import: values.RATE_LIMIT_IMPORT,
     },
   };

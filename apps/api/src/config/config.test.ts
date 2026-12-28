@@ -25,7 +25,7 @@ describe('loadConfig', () => {
     expect(config.duplicateWindowDays).toBe(3);
     expect(config.reportCacheTtlSeconds).toBe(900);
     expect(config.budgetAlertBasisPoints).toBe(8000);
-    expect(config.rateLimits).toEqual({ global: 120, auth: 5, import: 10 });
+    expect(config.rateLimits).toEqual({ global: 120, auth: 10, account: 20, import: 10 });
   });
 
   it('reads the environment through the parameter, never through process.env', () => {

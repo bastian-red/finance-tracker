@@ -7,3 +7,4 @@
  */
 export * from './password';
 export * from './fingerprint';
+export * from './client-address';

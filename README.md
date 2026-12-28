@@ -155,9 +155,13 @@ writer commits and deletes, the reader writes its now-stale value into the key i
 version in the key means a stale value is written under a key nobody will ask for again.
 
 **Redis being down is not a 500.** Every cache call degrades to an uncached read, and the rate
-limiter does the same thing for the same reason: `ResilientThrottlerGuard` allows the request and
-logs it when its storage is unreachable, because fail-closed would turn a cache outage into a total
-outage of an API that has a working database.
+limiter counts in the API's own memory until Redis is back, so the pages keep answering and the
+sign-in keeps its budget.
+
+**Rate limits count people, not the web server.** Every request comes from the web tier, so a
+signed-in person counts as themselves and a visitor by an address the web server signs
+(`packages/shared/src/server/client-address.ts`). Sign-ins get ten a minute per visitor and twenty
+in fifteen minutes per account from any address. Past that the account waits, and is never locked.
 
 `SUM(int4)` comes back from Postgres as `bigint`, Prisma hands that over as a JavaScript `BigInt`,
 and `JSON.stringify` **throws** on a `BigInt`. The conversion happens once, at the query boundary, in

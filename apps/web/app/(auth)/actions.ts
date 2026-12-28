@@ -1,10 +1,12 @@
 'use server';
 
 import { signupSchema } from '@fin/shared';
+import { visitorHeaders } from '@fin/shared/server';
 import { AuthError, CredentialsSignin } from 'next-auth';
+import { headers } from 'next/headers';
 import { signIn } from '../../auth';
 import { apiRequest } from '../../lib/api';
-import { defaultCurrency, defaultLocale } from '../../lib/config';
+import { authSecret, defaultCurrency, defaultLocale } from '../../lib/config';
 import { endpoints } from '../../lib/endpoints';
 import { describeFailure, failed, refused, type ActionResult } from '../../lib/action-result';
 import { text } from '../../lib/form-fields';
@@ -30,7 +32,7 @@ const AFTER_SIGN_IN = '/';
 
 /** The password was never compared, so "do not match" would send people to reset it. */
 const NOT_CHECKED: Record<string, string> = {
-  too_many: 'Too many attempts. Wait a minute and try again.',
+  too_many: 'Too many attempts. Wait a few minutes and try again.',
   unavailable: 'The server is not answering. Try again in a moment.',
 };
 
@@ -95,7 +97,11 @@ export async function signUpAction(form: FormData): Promise<ActionResult> {
   if (!parsed.success) return refused(parsed.error);
 
   try {
-    await apiRequest(endpoints.signup, null, { method: 'POST', json: parsed.data });
+    await apiRequest(endpoints.signup, null, {
+      method: 'POST',
+      json: parsed.data,
+      headers: visitorHeaders(await headers(), authSecret()),
+    });
   } catch (error) {
     return failed(describeFailure(error));
   }

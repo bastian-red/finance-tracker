@@ -1,7 +1,10 @@
 import { credentialsSchema, sessionUserSchema, type SessionUser } from '@fin/shared';
+import { visitorHeaders } from '@fin/shared/server';
 import NextAuth, { CredentialsSignin } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
+import { headers } from 'next/headers';
 import { ApiError, apiRequest } from './lib/api';
+import { authSecret } from './lib/config';
 import { endpoints } from './lib/endpoints';
 
 /** Not a wrong password. The form reads `code`, and tells the person to wait instead. */
@@ -48,6 +51,7 @@ async function verifyCredentials(raw: unknown): Promise<SessionUser | null> {
     return await apiRequest(endpoints.login, sessionUserSchema, {
       method: 'POST',
       json: parsed.data,
+      headers: visitorHeaders(await headers(), authSecret()),
     });
   } catch (error) {
     // A 401 is a wrong password and is not worth a log line. Anything else is

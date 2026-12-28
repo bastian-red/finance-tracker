@@ -94,10 +94,11 @@ export AUTH_URL="${AUTH_URL:-$APP_BASE_URL}"
 export NEXT_PUBLIC_API_BASE_URL="${NEXT_PUBLIC_API_BASE_URL:-$API_BASE_URL}"
 
 # A suite driving several browsers from one address looks exactly like abuse to a
-# production-shaped per-IP budget, and the sign-in limit of 5/min would fail the
+# production-shaped per-IP budget, and the sign-in limit would fail the
 # second spec every time. Raised here rather than lowered in .env.example.
 export RATE_LIMIT_GLOBAL=100000
 export RATE_LIMIT_AUTH=100000
+export RATE_LIMIT_ACCOUNT=100000
 export RATE_LIMIT_IMPORT=100000
 
 mkdir -p "$IMPORT_ROOT"
