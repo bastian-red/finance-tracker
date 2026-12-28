@@ -357,11 +357,11 @@ for path in "${NAV_PATHS[@]}"; do
   # And something only a database-backed render produces. The seeded category
   # name appears on every one of these screens: as a budget's category, a chip
   # in the ledger, a row in the taxonomy, a rule's target, the tester's samples,
-  # or a suggested category on the import screen's empty state copy. The one
-  # exception is the bare `/import` upload form, which is checked for the
-  # seeded account name instead.
+  # or a suggested category on the import screen's empty state copy. The
+  # exceptions are the bare `/import` upload form and `/accounts`, which are
+  # checked for the seeded account name instead.
   case "$path" in
-  /import) needle="$ACCOUNT_NAME" ;;
+  /import | /accounts) needle="$ACCOUNT_NAME" ;;
   *) needle="$CATEGORY_NAME" ;;
   esac
   if ! grep -qF "$needle" <<<"$route_html"; then
