@@ -6,6 +6,7 @@ import { headers } from 'next/headers';
 import { ApiError, apiRequest } from './lib/api';
 import { authSecret } from './lib/config';
 import { endpoints } from './lib/endpoints';
+import { mintServiceToken } from './lib/service-token';
 
 /** Not a wrong password. The form reads `code`, and tells the person to wait instead. */
 class SignInUnavailable extends CredentialsSignin {
@@ -66,7 +67,30 @@ async function verifyCredentials(raw: unknown): Promise<SessionUser | null> {
   }
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+/**
+ * The profile again, after it was changed on the settings page.
+ *
+ * Read from the API and not from the update itself: anybody signed in can send an update to
+ * Auth.js with whatever they like in it, an id included.
+ */
+async function reread(current: SessionUser): Promise<SessionUser> {
+  try {
+    return await apiRequest(endpoints.me, sessionUserSchema, {
+      token: mintServiceToken(current.id, current.email),
+    });
+  } catch (error) {
+    console.error('[auth] the profile could not be read again:', error);
+    return current;
+  }
+}
+
+export const {
+  handlers,
+  auth,
+  signIn,
+  signOut,
+  unstable_update: refreshSession,
+} = NextAuth({
   trustHost: true,
   session: { strategy: 'jwt' },
   // Auth.js's own sign-in page is never rendered: the app has one that matches
@@ -90,7 +114,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
      * `types/next-auth.d.ts` true: a response that has drifted from the contract
      * produces no session instead of a session whose `currency` is undefined.
      */
-    jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
+      if (trigger === 'update') {
+        const current = sessionUserSchema.safeParse(token.fin);
+        if (current.success) token.fin = await reread(current.data);
+      }
       if (!user) return token;
       const parsed = sessionUserSchema.safeParse(user);
       if (!parsed.success) return null;

@@ -41,6 +41,7 @@ export default async function ImportPage({
   const importId = typeof raw === 'string' && raw !== '' ? raw : null;
 
   const [accounts, categories] = await Promise.all([fetchAccounts(), fetchCategories()]);
+  const openAccounts = accounts.filter((account) => !account.archived);
 
   if (importId === null) {
     return (
@@ -67,10 +68,10 @@ export default async function ImportPage({
             </p>
           </div>
 
-          {accounts.length === 0 ? (
+          {openAccounts.length === 0 ? (
             <p className="empty">A statement belongs to an account, and this ledger has none.</p>
           ) : (
-            <UploadForm accounts={accounts} />
+            <UploadForm accounts={openAccounts} />
           )}
         </section>
       </>

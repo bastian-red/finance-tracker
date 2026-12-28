@@ -25,6 +25,8 @@ const BASELINE = process.env.BASELINE === '1';
 const ROUTES = [
   { path: '/', name: 'dashboard' },
   { path: '/transactions', name: 'transactions' },
+  { path: '/accounts', name: 'accounts' },
+  { path: '/settings', name: 'settings' },
   { path: '/budgets', name: 'budgets' },
   { path: '/reports', name: 'reports' },
   { path: '/categories', name: 'categories' },

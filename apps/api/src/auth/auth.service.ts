@@ -8,7 +8,7 @@
  * their profile". Everything after that is the web app's problem, which is what
  * lets this service scale horizontally with no shared session store.
  */
-import type { Credentials, SessionUser, Signup } from '@fin/shared';
+import type { Credentials, SessionUser, Signup, UpdateProfile } from '@fin/shared';
 import { hashPassword, verifyPassword } from '@fin/shared/server';
 import { isUniqueViolation, type Prisma, type User } from '@fin/db';
 import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
@@ -127,6 +127,11 @@ export class AuthService {
   async profile(userId: string): Promise<SessionUser> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException('That account no longer exists.');
+    return sessionUserOf(user);
+  }
+
+  async updateProfile(userId: string, input: UpdateProfile): Promise<SessionUser> {
+    const user = await this.prisma.user.update({ where: { id: userId }, data: input });
     return sessionUserOf(user);
   }
 }

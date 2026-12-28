@@ -1,11 +1,13 @@
 import {
   credentialsSchema,
   signupSchema,
+  updateProfileSchema,
   type Credentials,
   type SessionUser,
   type Signup,
+  type UpdateProfile,
 } from '@fin/shared';
-import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, Put } from '@nestjs/common';
 import { CurrentUser } from '../common/current-user.decorator';
 import { Public } from '../common/public.decorator';
 import { AuthRate } from '../common/rate-limit';
@@ -44,5 +46,13 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: TokenUser): Promise<SessionUser> {
     return this.auth.profile(user.id);
+  }
+
+  @Put('me')
+  updateMe(
+    @CurrentUser() user: TokenUser,
+    @Body(new ZodValidationPipe(updateProfileSchema)) body: UpdateProfile,
+  ): Promise<SessionUser> {
+    return this.auth.updateProfile(user.id, body);
   }
 }

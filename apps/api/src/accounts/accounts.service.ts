@@ -47,7 +47,8 @@ export class AccountsService {
   async list(userId: string): Promise<Account[]> {
     const rows = await this.prisma.account.findMany({
       where: { userId },
-      orderBy: [{ archivedAt: 'asc' }, { name: 'asc' }],
+      // Open accounts first. Postgres puts nulls last unless it is told.
+      orderBy: [{ archivedAt: { sort: 'asc', nulls: 'first' } }, { name: 'asc' }],
     });
 
     const movement = await this.movement(userId);

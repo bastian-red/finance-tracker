@@ -114,6 +114,37 @@ export const sessionUserSchema = z.object({
   currency: currencySchema,
 });
 
+/** `Intl` accepts what it can format with, which is the only thing these two are for. */
+const usable = (make: () => unknown): boolean => {
+  try {
+    make();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * What a person may change about how their ledger is shown. The currency is not here:
+ * every stored amount is in it, and changing the label would change what they own.
+ */
+export const updateProfileSchema = z.object({
+  name: typedText(120),
+  locale: z
+    .string()
+    .min(2)
+    .max(35)
+    .refine((tag) => usable(() => new Intl.NumberFormat(tag)), 'Not a format this app knows'),
+  timeZone: z
+    .string()
+    .min(1)
+    .max(64)
+    .refine(
+      (timeZone) => usable(() => new Intl.DateTimeFormat('en', { timeZone })),
+      'Not a time zone this app knows',
+    ),
+});
+
 // --- Accounts --------------------------------------------------------------
 
 export const accountKindSchema = z.enum(['checking', 'savings', 'card', 'cash']);
@@ -436,6 +467,7 @@ export const healthSchema = z.object({
 export type Credentials = z.infer<typeof credentialsSchema>;
 export type Signup = z.infer<typeof signupSchema>;
 export type SessionUser = z.infer<typeof sessionUserSchema>;
+export type UpdateProfile = z.infer<typeof updateProfileSchema>;
 export type AccountKind = z.infer<typeof accountKindSchema>;
 export type Account = z.infer<typeof accountSchema>;
 export type CreateAccount = z.infer<typeof createAccountSchema>;

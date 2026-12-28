@@ -26,6 +26,8 @@ test('every signed-in page fits a phone', async ({ signedIn: page }) => {
 
   for (const path of [
     '/dashboard',
+    '/accounts',
+    '/settings',
     '/budgets',
     '/reports',
     '/categories',

@@ -141,7 +141,7 @@ export class ImportsService {
 
     const sha256 = sha256Of(bytes);
     const filename = file.originalname.slice(0, MAX_FILENAME) || 'statement.csv';
-    const options = this.parseOptions(account.currency);
+    const options = this.parseOptions(account.currency, await this.localeOf(userId));
 
     // Detected before anything is written, so a file that cannot be read at all
     // leaves no row and no blob behind. `detectStatement` is the only call that
@@ -290,7 +290,7 @@ export class ImportsService {
     }
 
     const bytes = await this.readFile(record.storedPath);
-    const options = this.parseOptions(currency);
+    const options = this.parseOptions(currency, await this.localeOf(userId));
     const rules = await this.rules.compiledFor(userId);
 
     const context = {
@@ -396,7 +396,7 @@ export class ImportsService {
 
   /** The verbatim text of every record, keyed by the line the record starts on. */
   private rawFor(bytes: Buffer, format: DetectedFormat): Map<number, string> {
-    const options = this.parseOptions('EUR');
+    const options = this.parseOptions('EUR', this.config.defaultLocale);
     const read = readStatement(
       bytes,
       { ...options, maxBytes: bytes.length },
@@ -487,9 +487,18 @@ export class ImportsService {
     await this.alerts.evaluate(userId, this.alerts.monthFor(user.timeZone));
   }
 
-  private parseOptions(currency: string): ParseOptions {
+  /** The reader's own format settles an amount the file leaves open, such as `1.234`. */
+  private async localeOf(userId: string): Promise<string> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { locale: true },
+    });
+    return user?.locale ?? this.config.defaultLocale;
+  }
+
+  private parseOptions(currency: string, locale: string): ParseOptions {
     return {
-      localeDecimal: localeDecimalOf(this.config.defaultLocale),
+      localeDecimal: localeDecimalOf(locale),
       currency,
       maxBytes: this.config.maxImportBytes,
       duplicateWindowDays: this.config.duplicateWindowDays,

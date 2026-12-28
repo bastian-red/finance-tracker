@@ -26,7 +26,13 @@ export const endpoints = {
   login: '/auth/login',
   signup: '/auth/signup',
 
+  /** The signed-in person's own profile. */
+  me: '/auth/me',
+
   accounts: '/accounts',
+  account: (accountId: string): string => `/accounts/${id(accountId)}`,
+  accountArchive: (accountId: string): string => `/accounts/${id(accountId)}/archive`,
+  accountRestore: (accountId: string): string => `/accounts/${id(accountId)}/restore`,
 
   categories: '/categories',
   category: (categoryId: string): string => `/categories/${id(categoryId)}`,

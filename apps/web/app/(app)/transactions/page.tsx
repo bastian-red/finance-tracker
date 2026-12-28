@@ -45,6 +45,8 @@ export default async function TransactionsPage({
 
   const byCategory = categoryIndex(categories);
   const byAccount = accountIndex(accounts);
+  // An archived account keeps its rows and takes no new ones.
+  const openAccounts = accounts.filter((account) => !account.archived);
 
   // The cursor is dropped from the "start again" link and carried in the "next"
   // one. Everything else about the filter stays identical between them.
@@ -81,11 +83,11 @@ export default async function TransactionsPage({
           <p>For cash, a transfer, or a correction. Everything else arrives by import.</p>
         </div>
 
-        {accounts.length === 0 ? (
+        {openAccounts.length === 0 ? (
           <p className="empty">A transaction belongs to an account, and this ledger has none.</p>
         ) : (
           <CreateTransactionForm
-            accounts={accounts}
+            accounts={openAccounts}
             categories={categories}
             format={format}
             defaultDay={defaultDay}

@@ -20,6 +20,7 @@ import { signOutAction } from '../app/(app)/actions';
 const LINKS: readonly { href: string; label: string }[] = [
   { href: '/', label: 'Dashboard' },
   { href: '/transactions', label: 'Transactions' },
+  { href: '/accounts', label: 'Accounts' },
   { href: '/budgets', label: 'Budgets' },
   { href: '/reports', label: 'Reports' },
   { href: '/categories', label: 'Categories' },
@@ -69,8 +70,14 @@ export function Nav({ email }: { email: string }): JSX.Element {
         </ul>
 
         <div className="nav-user">
-          <span className="visually-hidden">Signed in as</span>
-          <span>{email}</span>
+          <Link
+            className="nav-link"
+            href="/settings"
+            aria-current={pathname === '/settings' ? 'page' : undefined}
+          >
+            <span className="visually-hidden">Settings for </span>
+            {email}
+          </Link>
           <form onSubmit={onSignOut}>
             <button className="btn btn-quiet" type="submit" disabled={signingOut}>
               {signingOut ? 'Signing out...' : 'Sign out'}

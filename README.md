@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/bastian-red/finance-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/bastian-red/finance-tracker/actions/workflows/ci.yml)
 
-Income and expenses, categorised by rules you write, budgeted per category per month, charted over
+Several accounts and their balances, income and expenses categorised by rules you write, budgeted per category per month, charted over
 time, and imported from whatever CSV your bank exports. Next.js 16 and NestJS 11 over PostgreSQL 16
 and Redis 7, in a pnpm/Turborepo monorepo.
 
@@ -232,12 +232,12 @@ worth having.
 Five lanes, three of them free.
 
 ```bash
-pnpm test                    # gate: 958 unit tests in 57 files, no network, no DB
+pnpm test                    # gate: 980 unit tests in 61 files, no network, no DB
 pnpm env:contract            # the four-way env agreement, instant
 pnpm scan:invisible          # no character in source that a reviewer cannot see
 ./scripts/dev-smoke.sh       # boots the documented `pnpm dev` and asserts real content
 ./scripts/integration.sh     # real Postgres + real Redis
-./scripts/e2e.sh             # 156 Playwright tests, including axe over every route
+./scripts/e2e.sh             # 170 Playwright tests, including axe over every route
 ```
 
 There are no LLM evals here: this project has no AI feature to measure.
@@ -335,8 +335,8 @@ Every number below was produced by running the check named beside it, not by est
 | Invisible characters in source                 | **0** across 283 files                 | `scripts/invisible-chars.mjs`            |
 | Env names read but never declared to turbo     | **0** of 29 read                       | `scripts/env-contract.mjs`               |
 | Signed-in routes that render from the database | **8** of 8                             | `scripts/dev-smoke.sh`                   |
-| Unit tests                                     | **911** in 55 files, under 3s          | `pnpm test`, on every commit             |
-| E2E tests                                      | **156**, Chromium and Firefox, 0 flaky | `./scripts/e2e.sh`                       |
+| Unit tests                                     | **980** in 61 files, under 3s          | `pnpm test`, on every commit             |
+| E2E tests                                      | **170**, Chromium and Firefox, 0 flaky | `./scripts/e2e.sh`                       |
 | Identity drift across the portfolio            | no shared canvas, accent or typeface   | `identity-distinct.mjs` (local, 4 repos) |
 
 ## Architecture
